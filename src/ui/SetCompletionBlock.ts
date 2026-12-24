@@ -195,7 +195,7 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		const money = (n: number): string => formatMoney(n, r.snapshot.currency);
 
 		const bar = body.createDiv({ cls: "pokemon-set-toolbar" });
-		toggle<Mode>(bar, { regular: "Regular", master: "Master" }, this.mode, (mode) => {
+		toggle<Mode>(bar, "Count", { regular: "Regular", master: "Master" }, this.mode, (mode) => {
 			this.mode = mode;
 			body.empty();
 			this.renderList(body, r);

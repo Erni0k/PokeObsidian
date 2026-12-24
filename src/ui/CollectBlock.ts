@@ -66,8 +66,8 @@ const FILTERS: Record<CollectFilter, string> = { all: "All", missing: "Missing",
 
 /**
  * ```pokemon-collect: every card of a Pokémon or an illustrator, owned and
- * missing. The list takes one request and is cached. Prices take one request
- * per card, so they are only loaded when asked for.
+ * missing. The list takes a few requests at most and is cached. Prices take
+ * one request per card, so they are only loaded when asked for.
  */
 export class CollectBlock extends MarkdownRenderChild {
 	private plugin: PokemonCollectionPlugin;
@@ -186,12 +186,12 @@ export class CollectBlock extends MarkdownRenderChild {
 		progressRow(bars, "Master", countPrintings(collection.cards, this.owned));
 
 		const bar = root.createDiv({ cls: "pokemon-set-toolbar" });
-		toggle<CollectMode>(bar, { cards: "Cards", master: "Master" }, this.mode, (mode) => {
+		toggle<CollectMode>(bar, "Count", { cards: "Cards", master: "Master" }, this.mode, (mode) => {
 			this.mode = mode;
 			this.drawn = 0;
 			this.drawResult(collection);
 		});
-		toggle<CollectFilter>(bar, FILTERS, this.filter, (filter) => {
+		toggle<CollectFilter>(bar, "Show", FILTERS, this.filter, (filter) => {
 			this.filter = filter;
 			this.drawn = 0;
 			this.drawResult(collection);

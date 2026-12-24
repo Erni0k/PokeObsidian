@@ -63,7 +63,7 @@ Every time a card's price **changes**, the plugin records a point for that print
 Price history powers:
 
 - **Biggest movers** on the [dashboard](dashboard.md) — the largest rises and falls since the last update or over 30 days.
-- **Card price charts** — click a card in *Most valuable cards* on the dashboard, or embed a chart in any note:
+- **Card price charts** — click a card in *Most valuable cards* on the dashboard or the image of a card you own in a [Pokémon or illustrator collection](collections.md), or embed a chart in any note:
 
   ````markdown
   ```pokemon-card

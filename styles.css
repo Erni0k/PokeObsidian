@@ -689,7 +689,8 @@ a.pokemon-collection-top-name:hover {
 	min-height: 44px;
 }
 
-.pokemon-collect-wish button[aria-disabled="true"] {
+.pokemon-collect-wish button[aria-disabled="true"],
+.pokemon-collection-modal button[aria-disabled="true"] {
 	opacity: 0.6;
 	cursor: default;
 }

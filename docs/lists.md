@@ -22,7 +22,7 @@ The fastest way to create one is **Create wishlist / trade note**: pick the type
 
 To add cards to a list, open it and use any of the [add commands](adding-cards.md). An open wishlist or trade list always receives the cards, whatever *Where new cards go* is set to.
 
-The [Decks view](decks.md#the-decks-view) can add the cards a deck is missing to a wishlist.
+The [Decks view](decks.md#the-decks-view) can add the cards a deck is missing to a wishlist, and so can a [Pokémon or illustrator collection](collections.md#the-list) with the cards missing there.
 
 ## How lists are counted
 

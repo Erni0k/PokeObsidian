@@ -8,14 +8,18 @@ class LocationSuggest extends AbstractInputSuggest<string> {
 	/** Read on first use, since it takes every note of the collection. */
 	private places?: Promise<string[]>;
 	private onPick: (location: string) => void;
+	private initial: string;
 
 	constructor(plugin: PokemonCollectionPlugin, inputEl: HTMLInputElement, onPick: (location: string) => void) {
 		super(plugin.app, inputEl);
 		this.plugin = plugin;
 		this.onPick = onPick;
+		this.initial = inputEl.value;
 	}
 
 	async getSuggestions(query: string): Promise<string[]> {
+		// Focusing the field asks too, and the list would cover the buttons below it.
+		if (query === this.initial) return [];
 		this.places ??= this.plugin.collection.places().catch((err) => {
 			console.error("[pokemon-collection] could not read the locations", err);
 			return [];

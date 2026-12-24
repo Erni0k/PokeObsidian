@@ -56,7 +56,7 @@ Which cards you own is re-read from your notes, so the block is up to date when 
 
 ## Prices of missing cards
 
-The list itself takes a single request, but TCGdex only gives prices for one card at a time. That is why the block doesn't look them up by itself, and shows no cost until you click **Load prices**. For a popular Pokémon that is over 200 requests. The progress is shown, and **Stop** keeps the prices loaded so far.
+The list itself takes up to three requests, but TCGdex only gives prices for one card at a time. That is why the block doesn't look them up by itself, and shows no cost until you click **Load prices**. For a popular Pokémon that is over 200 requests. The progress is shown, and **Stop** keeps the prices loaded so far.
 
 The **cost to complete** is the sum of the missing cards' prices, each at its cheapest variant, or of the missing printings in master mode. Cards without a known price are counted separately. In master mode more cards can have something missing, so there may be more prices to load.
 

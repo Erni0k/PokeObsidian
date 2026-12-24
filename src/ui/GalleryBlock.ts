@@ -349,6 +349,8 @@ export class GalleryBlock extends MarkdownRenderChild {
 					attr: { target: "_blank", rel: "noopener", title: `${name} on Cardmarket` },
 				})
 			: tile.createDiv({ cls: "pokemon-gallery-img" });
+		// Obsidian would also open its own viewer for the image.
+		if (url) link.addEventListener("click", (ev) => ev.stopPropagation());
 		cardImage(this.plugin, link, image, name);
 		return link;
 	}

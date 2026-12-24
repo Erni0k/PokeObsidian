@@ -14,7 +14,7 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 - **Show Pokémon or illustrator collection** command. Suggests names as you type and creates a note in the `Collections` folder of your collection folder.
 
 ### Fixed
-- Clicking a card image on the dashboard no longer opens the image viewer of Obsidian behind the price history.
+- Clicking a card image on the dashboard or in a gallery no longer also opens the image viewer of Obsidian.
 
 ## [1.3.0] — 2026-12-24
 

@@ -95,17 +95,21 @@ function listedCardsIn(json: unknown): ListedCard[] | null {
 	});
 }
 
+/** The number is null for a few Japanese cards with a broken one, such as 384.1. */
+type NamedCard = { name: string; dexId?: (number | null)[] | null } | null;
+
 function pokemonNamesIn(json: unknown): PokemonName[] | null {
-	const { data } = json as { data?: { cards: ({ name: string; dexId: number[] | null } | null)[] | null } | null };
+	const { data } = json as { data?: { cards: NamedCard[] | null } | null };
 	return data?.cards ? countNames(data.cards) : null;
 }
 
 /** Names of cards with one Pokémon; one with several doesn't tell whose name is whose. */
-function countNames(cards: ({ name: string; dexId?: number[] | null } | null)[]): PokemonName[] {
+function countNames(cards: NamedCard[]): PokemonName[] {
 	const names = new Map<string, PokemonName>();
 	for (const card of cards) {
 		if (card?.dexId?.length !== 1) continue;
 		const [dexId] = card.dexId;
+		if (!dexId) continue;
 		const key = `${dexId} ${card.name}`;
 		const name = names.get(key) ?? { name: card.name, dexId, cards: 0 };
 		name.cards++;

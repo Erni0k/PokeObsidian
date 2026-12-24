@@ -121,7 +121,7 @@ export class CollectModal extends Modal {
 			this.close();
 			this.onNote(note);
 		} catch (err) {
-			new Notice(`Could not open the collection: ${errorText(err)}.`);
+			new Notice(`Could not open the collection: ${errorText(err)}.`, 10000);
 		} finally {
 			this.setBusy(false);
 		}
