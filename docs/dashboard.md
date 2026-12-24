@@ -33,7 +33,7 @@ A line such as *Prices from Cardmarket (EUR) · updated 2 h ago*, with the numbe
 | Tile | Meaning |
 | --- | --- |
 | Total cards | Sum of all quantities |
-| Unique cards | Number of distinct card + variant + condition + grade rows |
+| Unique cards | Number of distinct card + variant + condition + grade + language rows |
 | Total value | Sum of quantity × price, in the active currency |
 | Average card value | Total value ÷ total cards |
 | Most expensive | The highest-priced card |
@@ -48,7 +48,7 @@ Statistics count only **collection** notes; wishlists and trade lists have their
 ### Charts and lists
 
 - **Collection value over time** — one point per *Update all collection prices* run, in the active currency.
-- **Most valuable cards** — the top 10 with image, price and the notes they are in. Click a card to open its price history.
+- **Most valuable cards** — the top 10 with image, price, language (if it isn't your preferred one) and the notes they are in. Click a card to open its price history.
 - **Biggest movers** — the largest price rises and falls, either since the previous update or over the last 30 days.
 - **Collection by set** and **Collection by rarity** — pie charts by quantity.
 - **Collection by condition** — raw conditions and graded cards by grading company (shown when there is more than one group).

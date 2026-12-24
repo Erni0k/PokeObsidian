@@ -24,7 +24,7 @@ The plugin only reads and writes the text between the `pokemon-collection:start`
 | Column | Content |
 | --- | --- |
 | **Image** | Optional thumbnail (setting *Image column in table*). |
-| **Card** | Card name, linked to its Cardmarket page, plus a hidden identity comment. |
+| **Card** | Card name, linked to its Cardmarket page, plus a hidden key comment. |
 | **Set** | Set name. |
 | **Number** | Collector number as printed. |
 | **Variant** | Printing: `normal`, `reverse`, `holo`, `holo-1st-edition`, `holo-shadowless`, … or custom text. |
@@ -34,9 +34,9 @@ The plugin only reads and writes the text between the `pokemon-collection:start`
 | **Qty** | Number of copies. |
 | **Price** | Price per copy, with its currency symbol (`€` or `$`). |
 
-## The hidden identity comment
+## The hidden key comment
 
-Each Card cell ends with an HTML comment such as `<!--k:sv10-003:reverse:NM-->`. It holds the row's identity — **card id : variant : condition [: grade]** — and is invisible in Reading view. It lets the plugin recognise the row even if you rename the card or change the set text, and it replaces a technical ID column that would otherwise clutter the table.
+Each Card cell ends with an HTML comment such as `<!--k:sv10-003:reverse:NM-->`. It holds the row's key — **card id : variant : condition [: grade]** — and is invisible in Reading view. Together with the **Lang** column it decides which rows are the same. The comment lets the plugin recognise the row even if you rename the card or change the set text, and it replaces a technical ID column that would otherwise clutter the table.
 
 If the comment is deleted, the plugin tries to recover the card id from its cache by matching the card name and set. If that fails, the row is still kept and counted, but it can no longer be re-priced automatically.
 
@@ -45,7 +45,7 @@ If the comment is deleted, the plugin tries to recover the card id from its cach
 You can edit the table directly in Editing view:
 
 - **Qty**, **Price**, **Lang**, **Set** and **Number** can be changed freely.
-- **Cond** and **Grade** can be changed too; the visible cell wins over the hidden comment, and the identity is updated the next time the plugin writes the table.
+- **Cond** and **Grade** can be changed too; the visible cell wins over the hidden comment, and the comment is updated the next time the plugin writes the table.
 - To delete a card, delete its row.
 - Keep the column headers and the two marker comments intact.
 

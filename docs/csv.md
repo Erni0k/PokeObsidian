@@ -32,7 +32,7 @@ The import window then guides you through these steps:
 3. **Check cards** — every row is looked up on TCGdex: by card id first, then set code or set name + number, then name + set. You get a summary of recognised, unrecognised and skipped rows, with the reason for each one that failed.
 4. **Unrecognised rows** — skip them (report only) or add them as [manual cards](adding-cards.md#manual-cards).
 5. **Import into** — choose the target note. For the plugin's own exports you can turn on **Restore original notes** to put every row back into the note named in its `note` column; missing notes and folders are created.
-6. **Import** — all rows are written, one write per note. Existing rows with the same card, variant, condition and grade have their quantities increased.
+6. **Import** — all rows are written, one write per note. Existing rows with the same card, variant, condition, grade and language have their quantities increased.
 
 ### Supported formats
 

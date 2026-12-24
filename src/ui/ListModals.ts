@@ -2,6 +2,7 @@ import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile } from "obsidian"
 import type PokemonCollectionPlugin from "../main";
 import type { ListType, TradeCandidate } from "../services/CollectionService";
 import { formatMoney } from "../currency";
+import { langLabel } from "../language";
 
 /** Pick one note out of a list (fuzzy search by path). */
 export class NotePickerModal extends FuzzySuggestModal<TFile> {
@@ -76,7 +77,7 @@ export class TradeCandidatesModal extends Modal {
 			name.createDiv({ text: c.entry.name });
 			name.createDiv({
 				cls: "pokemon-collection-result-meta",
-				text: [c.entry.setName, c.entry.number, c.entry.language].filter(Boolean).join(" · "),
+				text: [c.entry.setName, c.entry.number, langLabel(c.entry.language, "")].filter(Boolean).join(" · "),
 			});
 			tr.createEl("td", { text: String(c.entry.variant) });
 			tr.createEl("td", { text: String(c.owned) });

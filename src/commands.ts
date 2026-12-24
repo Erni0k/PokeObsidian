@@ -20,6 +20,7 @@ import { toCsv } from "./csv";
 import { formatMoney } from "./currency";
 import { cardNotePath, layoutTemplate } from "./cardLayout";
 import { ensureFolder, safeNoteName } from "./notes";
+import { rowIdentity, withoutRows } from "./rows";
 import { InsertOptions, setEditorValue } from "./services/NoteWriter";
 import { addedMessage } from "./ui/addedMessage";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
@@ -258,8 +259,7 @@ export class CommandController {
 			return;
 		}
 		const entry = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
-		const key = entry?.key;
-		if (!key || !entry) {
+		if (!entry?.key) {
 			new Notice("Place the cursor on a card row in the wishlist table.");
 			return;
 		}
@@ -280,11 +280,11 @@ export class CommandController {
 				void writer.enqueue(async () => {
 					const qty = Math.max(1, entry.quantity);
 					try {
-						// Add first (merges into an existing row with the same
-						// id:variant:cond[:grade] key), then remove from the wishlist.
+						// Add first (merges into the same row if there is one), then
+						// remove from the wishlist.
 						await writer.modify(target, (c) => writer.withEntry(c, entry, qty));
 						await writer.modify(file, (c) => {
-							const rest = md.parseEntries(c).filter((e) => e.key !== key);
+							const rest = withoutRows(md.parseEntries(c), [entry]);
 							return md.replaceSection(c, rest) ?? c;
 						});
 						new Notice(`Moved ${entry.name} (${entry.variant}) ×${qty} to ${target.basename}.`);
@@ -337,7 +337,7 @@ export class CommandController {
 				const entries = md.parseEntries(content);
 				for (const c of candidates) {
 					const price = c.unitPrice || c.entry.price;
-					const i = entries.findIndex((e) => e.key === c.entry.key);
+					const i = entries.findIndex((e) => rowIdentity(e) === rowIdentity(c.entry));
 					if (i >= 0) entries[i] = { ...entries[i], quantity: c.surplus, price: price ?? entries[i].price };
 					else entries.push({ ...c.entry, quantity: c.surplus, price });
 				}
@@ -585,7 +585,7 @@ export class CommandController {
 		const market = await this.marketPrices([row]);
 		notice.hide();
 
-		await this.writePrices(file, market, (e) => e.key === row.key);
+		await this.writePrices(file, market, (e) => rowIdentity(e) === rowIdentity(row));
 
 		const price = this.plugin.price.rowPrice(
 			market.get(md.printingKey(row)),
@@ -661,7 +661,7 @@ export class CommandController {
 		let totalCards = 0;
 		let otherCurrency = 0;
 		const cur = this.plugin.price.currency;
-		const uniq = new Set<CardKey>();
+		const uniq = new Set<string>();
 
 		for (const note of notes) {
 			let updated = md.autoSort(this.applyPrices(note.entries, market));
@@ -685,7 +685,7 @@ export class CommandController {
 					totalValue += e.quantity * (e.price ?? 0);
 				}
 				totalCards += e.quantity;
-				uniq.add(e.key);
+				uniq.add(rowIdentity(e));
 			}
 		}
 

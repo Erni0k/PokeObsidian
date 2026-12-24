@@ -2,6 +2,7 @@ import type PokemonCollectionPlugin from "../main";
 import type { CardKey, CollectionEntry, Variant } from "../types";
 import { cardmarketUrl } from "../cardmarket";
 import { currencyFromText, formatMoney, parseMoney } from "../currency";
+import { rowIdentity } from "../rows";
 import {
 	conditionRank,
 	DEFAULT_CONDITION,
@@ -42,9 +43,9 @@ export const START_MARKER = "<!-- pokemon-collection:start -->";
 export const END_MARKER = "<!-- pokemon-collection:end -->";
 
 /**
- * The visible, user-facing columns. The card's stable identity (`id:variant`)
+ * The visible, user-facing columns. The row key (`id:variant:cond[:grade]`)
  * is NOT a column — it is carried in an invisible HTML comment inside the Card
- * cell (`<!--k:id:variant-->`). An optional leading "Image" column may be added
+ * cell (`<!--k:id:variant:cond-->`). An optional leading "Image" column may be added
  * based on settings. Parsing is header-driven, so tables with or without the
  * Image column (and legacy tables that still have an ID column) all round-trip.
  */
@@ -92,7 +93,7 @@ const HEADER_FIELD: Record<string, ColField> = {
 	id: "id",
 };
 
-/** Matches the hidden identity comment inside a Card cell. */
+/** Matches the hidden key comment inside a Card cell. */
 const KEY_COMMENT = /<!--\s*k:(.+?)\s*-->/;
 
 /** Region of a note occupied by a collection section (character offsets). */
@@ -398,8 +399,8 @@ export class MarkdownParser {
 	}
 
 	/**
-	 * Render the Card cell: a Cardmarket link plus a hidden identity comment
-	 * (`<!--k:id:variant-->`) that replaces the old visible ID column.
+	 * Render the Card cell: a Cardmarket link plus a hidden key comment
+	 * (`<!--k:id:variant:cond-->`) that replaces the old visible ID column.
 	 */
 	private nameCell(e: CollectionEntry): string {
 		const name = this.escape(e.name);
@@ -515,7 +516,7 @@ export class MarkdownParser {
 	}
 
 	/**
-	 * Merge `entry` into the list: if a row with the same key (or matching
+	 * Merge `entry` into the list: if the same row (by {@link rowIdentity} or
 	 * `isSame`) exists, add `addQty` to its quantity (and refresh its price if
 	 * provided); otherwise append. Returns a new array.
 	 */
@@ -523,7 +524,8 @@ export class MarkdownParser {
 		entries: CollectionEntry[],
 		entry: CollectionEntry,
 		addQty: number,
-		isSame: (e: CollectionEntry) => boolean = (e) => e.key === entry.key
+		isSame: (e: CollectionEntry) => boolean = (e) =>
+			rowIdentity(e) === rowIdentity(entry)
 	): CollectionEntry[] {
 		const next = entries.slice();
 		const idx = next.findIndex(isSame);

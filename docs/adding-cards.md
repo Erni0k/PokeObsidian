@@ -101,7 +101,7 @@ After you pick a card, the second window shows the card's set, number, rarity an
 
 ### How duplicates are handled
 
-A row is identified by **card + variant + condition + grade**. Adding the same combination again increases that row's quantity (and refreshes its price). A different variant, condition or grade gets its own row — so a Near Mint and a Lightly Played copy of the same card are tracked separately.
+A row is identified by **card + variant + condition + grade + language**. Adding the same combination again increases that row's quantity (and refreshes its price). A different variant, condition, grade or language gets its own row — so a Near Mint and a Lightly Played copy, or an English and a German copy, of the same card are tracked separately.
 
 ## Which note cards go to
 

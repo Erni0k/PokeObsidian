@@ -13,6 +13,8 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 - Bulk add keeps the lines in the box when their cards could not be added to a note.
 
 ### Fixed
+- Copies of a card in different languages are no longer merged into one row when you add, import or move cards. **Find trade candidates**, set completion, the gallery and the dashboard also count each language on its own, and the last two name the language when it isn't your preferred one (in the gallery, the block's `lang`).
+- **Move card to collection** takes only the copies it moves off the wishlist, not other rows of the same card.
 - Rows typed into the table by hand, for cards the plugin has no TCGdex id for, no longer lose their quantity and other details when the plugin rewrites the table.
 - The **Add card** window no longer counts a card as added when it could not be written to the note.
 - **Update current note prices** and **Update selected card price** no longer undo changes made to the note while the prices were loading.

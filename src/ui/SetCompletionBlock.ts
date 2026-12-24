@@ -1,6 +1,7 @@
 import { MarkdownRenderChild, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import { formatMoney, isStale, timeAgo } from "../currency";
+import { langLabel } from "../language";
 import type {
 	CompletionPart,
 	CompletionResult,
@@ -179,7 +180,7 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		const langs = this.ownedLanguages();
 		// Only cards you own: wishlist/trade lists don't fill slots.
 		const owned = (await this.plugin.collection.scan(["collection"])).filter(
-			(c) => !langs || langs.includes(c.language.trim().toLowerCase())
+			(c) => !langs || langs.includes(langLabel(c.language, ""))
 		);
 		const result = this.plugin.setCompletion.compute(snapshot, owned);
 
@@ -201,7 +202,7 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		title.createSpan({
 			cls: "pokemon-set-meta",
 			text: `${s.setId} · ${s.lang.toUpperCase()} · counting ${
-				langs ? langs.map((l) => l.toUpperCase()).join(", ") : "all languages"
+				langs ? langs.join(", ") : "all languages"
 			}`,
 		});
 
@@ -306,13 +307,13 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 	}
 
 	/**
-	 * Lang column values (lowercased) of owned cards that count, or null for
-	 * all. Default: the block's language, since its variants and prices are.
+	 * Language labels of owned cards that count, or null for all. Default: the
+	 * block's language, since its variants and prices are.
 	 */
 	private ownedLanguages(): string[] | null {
 		const l = this.cfg.languages;
 		if (l === "any") return null;
-		return l ?? [this.lang];
+		return [...new Set((l ?? [this.lang]).map((s) => langLabel(s, "")))];
 	}
 
 	private hint(root: HTMLElement, text: string): void {

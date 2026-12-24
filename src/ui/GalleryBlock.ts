@@ -9,6 +9,7 @@ import {
 	isLatinName,
 } from "../cardmarket";
 import { formatMoney, isStale, timeAgo } from "../currency";
+import { otherLanguage } from "../language";
 import { priceButton } from "./DashboardBlock";
 
 export type GallerySource = "this" | "folder";
@@ -359,8 +360,8 @@ export class GalleryBlock extends MarkdownRenderChild {
 
 	private variantLabel(c: AggregatedCard): string {
 		const state = c.grade ? c.grade : c.condition && c.condition !== "NM" ? c.condition : "";
-		const qty = c.quantity > 1 ? ` ×${c.quantity}` : "";
-		return `${c.variant}${state ? ` ${state}` : ""}${qty}`;
+		const qty = c.quantity > 1 ? `×${c.quantity}` : "";
+		return [c.variant, state, otherLanguage(c.language, this.lang), qty].filter(Boolean).join(" ");
 	}
 
 	/** Lazy thumbnail in a Cardmarket link; placeholder when there is no image. */

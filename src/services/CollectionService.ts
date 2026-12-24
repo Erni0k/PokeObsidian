@@ -1,6 +1,7 @@
 import { parseYaml, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
+import { rowIdentity } from "../rows";
 
 /**
  * What a note's table means, from its frontmatter `pokemon-list:`.
@@ -162,14 +163,14 @@ export class CollectionService {
 	}
 
 	/**
-	 * Aggregate cards across the scope, one item per (list type, key): the
-	 * same card in a collection and a wishlist stays two separate items.
+	 * Aggregate cards across the scope, one item per (list type, row identity):
+	 * the same card in a collection and a wishlist stays two separate items.
 	 */
 	async scan(lists?: ListType[]): Promise<AggregatedCard[]> {
 		return this.aggregate(await this.scanNotes(lists));
 	}
 
-	/** The cards of a single note (its own list type), aggregated by key. */
+	/** The cards of a single note (its own list type), aggregated like {@link scan}. */
 	async scanFile(file: TFile): Promise<AggregatedCard[]> {
 		const content = await this.plugin.app.vault.cachedRead(file);
 		if (!this.plugin.markdown.hasSection(content)) return [];
@@ -178,17 +179,17 @@ export class CollectionService {
 		]);
 	}
 
-	/** Aggregate parsed notes, one item per (list type, key). */
+	/** Aggregate parsed notes, one item per (list type, row identity). */
 	aggregate(notes: NoteEntries[]): AggregatedCard[] {
-		const byKey = new Map<string, AggregatedCard>();
+		const byRow = new Map<string, AggregatedCard>();
 
 		for (const { file, list, entries } of notes) {
 			for (const e of entries) {
 				const printingKey = this.plugin.markdown.printingKey(e);
 				const meta = this.plugin.cache.getMeta(printingKey);
 				const { value: unit, currency } = this.priceOf(e, meta);
-				const agg = `${list}\u0000${e.key}`;
-				const existing = byKey.get(agg);
+				const agg = `${list}\u0000${rowIdentity(e)}`;
+				const existing = byRow.get(agg);
 				if (existing) {
 					existing.quantity += e.quantity;
 					// Prefer a non-zero price if we have one.
@@ -200,7 +201,7 @@ export class CollectionService {
 						existing.notePaths.push(file.path);
 					}
 				} else {
-					byKey.set(agg, {
+					byRow.set(agg, {
 						key: e.key,
 						printingKey,
 						id: e.id,
@@ -225,17 +226,17 @@ export class CollectionService {
 			}
 		}
 
-		return Array.from(byKey.values());
+		return Array.from(byRow.values());
 	}
 
-	/** Collection cards with Qty > 1 (summed across collection notes). */
+	/** Collection cards with Qty > 1 in one language (summed across collection notes). */
 	async tradeCandidates(): Promise<TradeCandidate[]> {
-		const byKey = new Map<CardKey, TradeCandidate>();
+		const byRow = new Map<string, TradeCandidate>();
 		for (const { file, entries } of await this.scanNotes(["collection"])) {
 			for (const e of entries) {
 				const meta = this.plugin.cache.getMeta(this.plugin.markdown.printingKey(e));
 				const { value: unit, currency } = this.priceOf(e, meta);
-				const c = byKey.get(e.key);
+				const c = byRow.get(rowIdentity(e));
 				if (c) {
 					c.owned += e.quantity;
 					if (!c.unitPrice && unit) {
@@ -244,7 +245,7 @@ export class CollectionService {
 					}
 					if (!c.notePaths.includes(file.path)) c.notePaths.push(file.path);
 				} else {
-					byKey.set(e.key, {
+					byRow.set(rowIdentity(e), {
 						entry: e,
 						owned: e.quantity,
 						surplus: 0,
@@ -258,7 +259,7 @@ export class CollectionService {
 			}
 		}
 		const out: TradeCandidate[] = [];
-		for (const c of byKey.values()) {
+		for (const c of byRow.values()) {
 			if (c.owned <= 1) continue;
 			c.surplus = c.owned - 1;
 			c.value = c.surplus * c.unitPrice;

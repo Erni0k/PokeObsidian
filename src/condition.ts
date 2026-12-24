@@ -1,6 +1,6 @@
 /**
  * Card condition (raw cards) and professional grade (slabbed cards).
- * Both are part of a row's identity: `id:variant:cond[:grade]`.
+ * Both are part of a row's key: `id:variant:cond[:grade]`.
  */
 
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"] as const;

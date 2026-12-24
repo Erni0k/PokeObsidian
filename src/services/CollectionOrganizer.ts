@@ -4,6 +4,7 @@ import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 import { cardNotePath } from "../cardLayout";
 import { langLabel } from "../language";
 import { findNote } from "../notes";
+import { rowId, withoutRows } from "../rows";
 import { isTcgdexId } from "./ApiService";
 import type { NoteEntries } from "./CollectionService";
 
@@ -55,29 +56,8 @@ export interface OrganizeResult {
 	failures: string[];
 }
 
-/**
- * Identity of a row, stricter than its key: a card has the same key in
- * several languages, the key of a card without a TCGdex id lacks the number,
- * and a layout can sort by the set name.
- */
-function rowId(e: CollectionEntry): string {
-	return JSON.stringify([e.key, e.language, e.setName, e.number]);
-}
-
 function countCards(entries: CollectionEntry[]): number {
 	return entries.reduce((n, e) => n + e.quantity, 0);
-}
-
-/** `entries` without the copies in `moved`; copies added to a row since then stay. */
-function withoutRows(entries: CollectionEntry[], moved: CollectionEntry[]): CollectionEntry[] {
-	const left = new Map<string, number>();
-	for (const e of moved) left.set(rowId(e), (left.get(rowId(e)) ?? 0) + e.quantity);
-	return entries.flatMap((e) => {
-		const copies = left.get(rowId(e));
-		if (copies === undefined) return [e];
-		left.set(rowId(e), Math.max(0, copies - e.quantity));
-		return e.quantity > copies ? [{ ...e, quantity: e.quantity - copies }] : [];
-	});
 }
 
 /** "1 card", "2 cards". */

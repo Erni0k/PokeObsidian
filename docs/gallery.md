@@ -38,7 +38,7 @@ size: 150
 | `sort` | `number` (set, then number), `price` (highest first) or `name` | `number` |
 | `size` | Tile width in pixels, 60–400 | `120` |
 | `set` | Only cards of this set — a code (`DRI`) or id (`sv10`) | — |
-| `lang` | Language used to resolve and load the set | Preferred language |
+| `lang` | Language used to resolve and load the set; cards in another language show theirs | Preferred language |
 
 ## Binder for a whole set
 

@@ -43,3 +43,9 @@ export function langLabel(raw: string, fallback: string): string {
 	const lc = t.toLowerCase();
 	return LANG_NAMES[lc] ?? CM_LANG_IDS[lc] ?? t.toUpperCase();
 }
+
+/** Label of `raw` if it is another language than `usual`, else "". */
+export function otherLanguage(raw: string, usual: string): string {
+	const label = langLabel(raw, "");
+	return label === langLabel(usual, "EN") ? "" : label;
+}

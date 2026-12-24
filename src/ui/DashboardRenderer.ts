@@ -8,6 +8,7 @@ import type {
 import { lineChart, pieChart } from "./charts";
 import { CardHistoryModal, formatMove } from "./CardHistory";
 import { formatMoney, isStale, timeAgo } from "../currency";
+import { otherLanguage } from "../language";
 import { changeOverDays, changeSincePrevious, PriceMove } from "../priceHistory";
 
 /**
@@ -288,7 +289,14 @@ function cardIdentity(
 	const info = row.createDiv({ cls: "pokemon-collection-top-info" });
 	const name = info.createEl("a", {
 		cls: "pokemon-collection-top-name",
-		text: [c.name, c.variant, stateLabel(c)].filter(Boolean).join(" · "),
+		text: [
+			c.name,
+			c.variant,
+			stateLabel(c),
+			otherLanguage(c.language, plugin.settings.preferredLanguage),
+		]
+			.filter(Boolean)
+			.join(" · "),
 		attr: { title: "Show price history" },
 	});
 	name.onclick = (ev) => {
@@ -329,6 +337,21 @@ type MoverPeriod = "last" | "30d";
 type MoverSort = "eur" | "pct";
 const MOVERS_SHOWN = 5;
 
+/** One card per key: price history has no language, so each would show the same move. */
+export function mergeLanguages(cards: AggregatedCard[]): AggregatedCard[] {
+	const byKey = new Map<string, AggregatedCard>();
+	for (const c of cards) {
+		const same = byKey.get(c.key);
+		byKey.set(
+			c.key,
+			same
+				? { ...same, language: "", notePaths: [...new Set([...same.notePaths, ...c.notePaths])] }
+				: c
+		);
+	}
+	return [...byKey.values()];
+}
+
 /**
  * "Biggest movers": top gainers and losers among owned cards, since the
  * previous recorded price or over 30 days, ranked by amount or %.
@@ -349,7 +372,7 @@ function renderMovers(
 	const draw = (): void => {
 		body.empty();
 		const moves: { card: AggregatedCard; move: PriceMove }[] = [];
-		for (const card of cards) {
+		for (const card of mergeLanguages(cards)) {
 			// Graded cards have manual prices only; history is the raw market.
 			if (card.grade) continue;
 			// Only points in the active currency (never mix EUR and USD).

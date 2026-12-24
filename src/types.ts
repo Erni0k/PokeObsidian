@@ -23,10 +23,10 @@ export type KnownVariant =
 export type Variant = string;
 
 /**
- * Row identity: `id:variant:cond` plus `:grade` for graded cards (legacy
- * `id:variant` = NM). The JSON caches (meta, price history) are keyed by the
- * printing only, `id:variant`, since image and market price don't depend on
- * condition.
+ * Row key: `id:variant:cond` plus `:grade` for graded cards (legacy
+ * `id:variant` = NM). It lacks the language, see `rowIdentity`. The JSON
+ * caches (meta, price history) are keyed by the printing only, `id:variant`,
+ * since image and market price don't depend on condition.
  */
 export type CardKey = string;
 
@@ -72,7 +72,7 @@ export interface CollectionEntry {
 	 * Undefined = the active price source's currency.
 	 */
 	currency?: string;
-	/** Row identity `id:variant:cond[:grade]`. */
+	/** Row key `id:variant:cond[:grade]`. */
 	key: CardKey;
 }
 

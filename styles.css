@@ -540,19 +540,16 @@ a.pokemon-collection-top-name:hover {
 	min-width: 0;
 }
 
-.pokemon-gallery-name,
-.pokemon-gallery-meta {
+.pokemon-gallery-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.pokemon-gallery-name {
 	font-weight: 600;
 	font-size: var(--font-ui-small);
 }
 
 .pokemon-gallery-meta {
+	overflow-wrap: anywhere;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }

@@ -55,6 +55,7 @@ src/
   notes.ts                    Safe note names, creating notes and folders
   priceHistory.ts             Price change calculations
   rarity.ts                   Groups rarity spellings and translations
+  rows.ts                     Which rows are the same card, taking rows out of a table
   variants.ts                 Variant options, defaults and matching
   parser/
     MarkdownParser.ts         Reads, writes and sorts the collection table
@@ -95,6 +96,6 @@ src/
 
 - **Markdown is the source of truth.** Collection data lives only in note tables. The parser is header-driven, so tables with or without optional columns (and older formats) are read correctly, and only the marked section of a note is ever rewritten.
 - **JSON files are caches.** Metadata, API responses, the set index and set snapshots can all be rebuilt; only price history accumulates over time.
-- **Stable identity.** A row's key is `id:variant:condition[:grade]`, stored in a hidden comment. Metadata and price history are keyed per printing (`id:variant`).
+- **Stable identity.** A row's key is `id:variant:condition[:grade]`, stored in a hidden comment. Rows are matched by key and language (`rowIdentity` in `rows.ts`), since a card can have the same id in several languages. Metadata and price history are keyed per printing (`id:variant`).
 - **Offline-first networking.** All requests go through Obsidian's `requestUrl` (no CORS issues, works on mobile), are cached with a TTL and fall back to stale data when offline.
 - **No mixed currencies.** Every price carries its currency; totals only ever add up prices in the active currency.
