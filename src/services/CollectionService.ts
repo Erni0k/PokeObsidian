@@ -3,6 +3,8 @@ import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 import { propertiesOf } from "../notes";
 import { rowIdentity } from "../rows";
+import type { LoadedDeck } from "../deck";
+import { OwnedCopies, TradeCandidate, tradeCandidates } from "../trade";
 
 /**
  * What a note's table means, from its frontmatter `pokemon-list:`.
@@ -74,20 +76,6 @@ export interface ListTotals {
 	value: number;
 	/** Cards priced in other currencies, per currency (not in `value`). */
 	other: Record<string, { cards: number; value: number }>;
-}
-
-/** A collection card owned more than once: the copies beyond one can be traded. */
-export interface TradeCandidate {
-	/** A representative row (variant, lang, number, price) for the card. */
-	entry: CollectionEntry;
-	owned: number;
-	surplus: number;
-	unitPrice: number;
-	currency: string;
-	/** surplus × unitPrice. */
-	value: number;
-	image?: string;
-	notePaths: string[];
 }
 
 /**
@@ -229,9 +217,18 @@ export class CollectionService {
 		return Array.from(byRow.values());
 	}
 
-	/** Collection cards with Qty > 1 in one language (summed across collection notes). */
-	async tradeCandidates(): Promise<TradeCandidate[]> {
-		const byRow = new Map<string, TradeCandidate>();
+	/**
+	 * Collection cards with Qty > 1 in one language (summed across collection
+	 * notes), and how many copies are spare. Of the versions a deck can use,
+	 * the cheapest are kept first, those without a price last.
+	 */
+	async tradeCandidates(decks: LoadedDeck[] = []): Promise<TradeCandidate[]> {
+		const price = (c: OwnedCopies): number => (c.unitPrice && this.inActiveCurrency(c) ? c.unitPrice : Number.MAX_VALUE);
+		return tradeCandidates(await this.ownedCopies(), decks, (a, b) => price(a) - price(b));
+	}
+
+	private async ownedCopies(): Promise<OwnedCopies[]> {
+		const byRow = new Map<string, OwnedCopies>();
 		for (const { file, entries } of await this.scanNotes(["collection"])) {
 			for (const e of entries) {
 				const printingKey = this.plugin.markdown.printingKey(e);
@@ -249,24 +246,15 @@ export class CollectionService {
 					byRow.set(rowIdentity(e), {
 						entry: e,
 						owned: e.quantity,
-						surplus: 0,
 						unitPrice: unit,
 						currency,
-						value: 0,
 						image: this.plugin.cache.getImage(printingKey, e.language),
 						notePaths: [file.path],
 					});
 				}
 			}
 		}
-		const out: TradeCandidate[] = [];
-		for (const c of byRow.values()) {
-			if (c.owned <= 1) continue;
-			c.surplus = c.owned - 1;
-			c.value = c.surplus * c.unitPrice;
-			out.push(c);
-		}
-		return out.sort((a, b) => b.value - a.value);
+		return [...byRow.values()];
 	}
 
 	/**

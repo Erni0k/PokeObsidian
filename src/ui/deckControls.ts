@@ -1,9 +1,10 @@
-/** Controls shared by the deck list and the deck editor. */
+/** Controls shared by the Decks view and the `pokemon-deck` block. */
 import { App, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
-import type { Deck } from "../deck";
+import { Deck, errorMessages } from "../deck";
 import { errorText } from "../errors";
 import type { WishlistResult } from "../services/DeckEditor";
+import { DeckExport, exportDeck } from "../services/deckExport";
 import type { ListedDeck } from "../services/DeckLibrary";
 import { withListNote } from "./listNotes";
 
@@ -38,6 +39,47 @@ export function builtCheckbox(parent: HTMLElement, plugin: PokemonCollectionPlug
 	return box;
 }
 
+/** Unlike `disabled`, this leaves the focus on the button. */
+export function setInactive(button: HTMLButtonElement, inactive: boolean): void {
+	button.setAttribute("aria-disabled", String(inactive));
+}
+
+/** Run `action` on a click. Clicks while it runs do nothing. */
+export function onClickOnce(button: HTMLButtonElement, action: () => Promise<unknown>): void {
+	let running = false;
+	button.onclick = async () => {
+		if (running) return;
+		running = true;
+		setInactive(button, true);
+		try {
+			await action();
+		} finally {
+			running = false;
+			setInactive(button, false);
+		}
+	};
+}
+
+/** A button that copies a deck in the format of TCG Live. */
+export function copyButton(parent: HTMLElement, plugin: PokemonCollectionPlugin, deck: Deck): void {
+	onClickOnce(parent.createEl("button", { text: "Copy for TCG Live" }), async () => {
+		try {
+			const result = await exportDeck(plugin, deck);
+			if (result.text) await navigator.clipboard.writeText(result.text);
+			// What is missing from the copy should not go unnoticed.
+			new Notice(createFragment((f) => copiedMessages(result).forEach((text) => f.createDiv({ text }))), result.leftOut.length ? 0 : result.notes.length ? 10000 : undefined);
+		} catch (err) {
+			console.error("[pokemon-collection] failed to copy a deck", err);
+			new Notice(`Could not copy the deck: ${errorText(err)}.`, 10000);
+		}
+	});
+}
+
+export function copiedMessages({ copies, leftOut, notes }: DeckExport): string[] {
+	const copied = copies ? `Copied ${cards(copies)} for TCG Live.` : "Nothing copied.";
+	return [copied, ...errorMessages(leftOut, "copied"), ...notes];
+}
+
 /** Add the cards `deck` is missing to a wishlist, and say how it went. */
 export function addMissingToWishlist(plugin: PokemonCollectionPlugin, deck: Deck): Promise<void> {
 	return withListNote(plugin, "wishlist", "Add missing cards to which wishlist?", async (wishlist) => {
@@ -51,8 +93,9 @@ export function addMissingToWishlist(plugin: PokemonCollectionPlugin, deck: Deck
 	});
 }
 
+export const cards = (n: number): string => `${n} card${n === 1 ? "" : "s"}`;
+
 export function wishlistMessage({ added, failed, unsure }: WishlistResult, wishlist: string): string {
-	const cards = (n: number): string => `${n} card${n === 1 ? "" : "s"}`;
 	if (!added && !failed) return `${wishlist} already has the missing cards.`;
 	return [
 		added ? `Added ${cards(added)} to ${wishlist}.` : "",

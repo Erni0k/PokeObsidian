@@ -1,5 +1,5 @@
 /** Compares deck lists with a collection: owned, reserved and missing copies, deck rules and cost. */
-import type { DeckLine, DeckLineError } from "./deckList";
+import type { DeckLineError, FoundLine } from "./deckList";
 import { langLabel } from "./language";
 import { formatMoney } from "./currency";
 import type { CardVersion, FoundCard } from "./services/CardEquivalenceService";
@@ -8,9 +8,16 @@ import type { CollectionEntry, TcgdexCardFull } from "./types";
 const DECK_SIZE = 60;
 const COPY_LIMIT = 4;
 
+/** The parts of a deck, by the category of their cards. */
+export const DECK_SECTIONS = [
+	{ category: "Pokemon", title: "Pokémon" },
+	{ category: "Trainer", title: "Trainer" },
+	{ category: "Energy", title: "Energy" },
+];
+
 /** A card of a deck list, with every line that asks for a version of it. */
 export interface DeckEntry extends FoundCard {
-	lines: DeckLine[];
+	lines: FoundLine[];
 	/** Copies on all of `lines`. */
 	need: number;
 }
@@ -36,8 +43,8 @@ export interface OwnedVersion {
 	quantity: number;
 }
 
-/** Copies of a card that a built deck uses. */
-interface CopiesInDeck {
+/** Copies of a card that a deck uses. */
+export interface CopiesInDeck {
 	deck: string;
 	quantity: number;
 }
@@ -70,6 +77,10 @@ export interface DeckToCount {
 	contents: DeckContents;
 }
 
+export interface LoadedDeck extends DeckToCount {
+	built: boolean;
+}
+
 /** The cheapest way to buy the missing copies of a card. */
 export interface MissingCard {
 	card: DeckEntry;
@@ -92,7 +103,11 @@ export function countCopies(versions: { quantity: number }[]): number {
 }
 
 /** An id only names a card together with its language. */
-const versionKey = (id: string, lang: CardVersion["lang"]): string => `${lang}:${id}`;
+export const versionKey = (id: string, lang: CardVersion["lang"]): string => `${lang}:${id}`;
+
+/** The {@link versionKey} of a row of a card table. */
+export const ownedKey = ({ id, language }: Pick<CollectionEntry, "id" | "language">): string =>
+	versionKey(id, langLabel(language, "EN") === "JA" ? "ja" : "en");
 
 /** A row of a card table, as far as decks need it. */
 export type OwnedCard = Pick<CollectionEntry, "id" | "setName" | "number" | "language" | "quantity">;
@@ -106,7 +121,7 @@ export class CardPool {
 		for (const { id, setName, number, language, quantity } of rows) {
 			if (quantity <= 0) continue;
 			const label = langLabel(language, "EN");
-			const key = versionKey(id, label === "JA" ? "ja" : "en");
+			const key = ownedKey({ id, language });
 			const versions = this.byVersion.get(key) ?? [];
 			const same = versions.find((v) => v.language === label);
 			if (same) same.quantity += quantity;
@@ -157,6 +172,7 @@ export function buyable(version: CardVersion): boolean {
 /**
  * Count the copies you own of a deck's cards. The `built` decks take theirs
  * first, in order; `deck` is one of them if it is built, or else gets what is left.
+ * `tradeCandidates` has to keep the copies this counts.
  */
 export function countDeck(deck: DeckToCount, built: DeckToCount[], owned: OwnedCard[]): Deck {
 	const { contents } = deck;
@@ -207,14 +223,17 @@ export function deckWarnings({ cards, total }: DeckContents): string[] {
 	return warnings;
 }
 
-/** One message per reason: offline, every line can fail for the same one. */
-export function errorMessages(errors: DeckLineError[]): string[] {
+/**
+ * One message per reason, since offline every line can fail for the same one.
+ * `outcome` is what didn't happen to the lines.
+ */
+export function errorMessages(errors: DeckLineError[], outcome = "counted"): string[] {
 	const byReason = new Map<string, DeckLineError[]>();
 	for (const e of errors) byReason.set(e.reason, [...(byReason.get(e.reason) ?? []), e]);
 	return [...byReason].map(([reason, lines]) =>
 		lines.length > 1
-			? `Lines ${lines.map((l) => l.line).join(", ")} not counted: ${reason}.`
-			: `Line ${lines[0].line} not counted: “${lines[0].text}”, ${reason}.`
+			? `Lines ${lines.map((l) => l.line).join(", ")} not ${outcome}: ${reason}.`
+			: `Line ${lines[0].line} not ${outcome}: “${lines[0].text}”, ${reason}.`
 	);
 }
 
@@ -227,8 +246,8 @@ export function missingCost({ cards, currency }: MissingPrices): string {
 	return `${formatMoney(cost, currency)} for the cheapest versions${note}`;
 }
 
-/** "Dragapult ×2, Charizard ×1" for the copies in other decks. */
-export function elsewhereText(copies: CopiesInDeck[]): string {
+/** "Dragapult ×2, Charizard ×1" */
+export function copiesText(copies: CopiesInDeck[]): string {
 	return copies.map(({ deck, quantity }) => `${deck}\u00a0×${quantity}`).join(", ");
 }
 

@@ -3,11 +3,12 @@ import type PokemonCollectionPlugin from "../main";
 import { formatMoney } from "../currency";
 import { otherLanguage } from "../language";
 import {
+	copiesText,
 	countCopies,
 	Deck,
+	DECK_SECTIONS,
 	DeckCard,
 	deckWarnings,
-	elsewhereText,
 	errorMessages,
 	missingCost,
 	DeckEntry,
@@ -17,12 +18,7 @@ import {
 	reservedNote,
 	standardNote,
 } from "../deck";
-
-const SECTIONS = [
-	{ category: "Pokemon", title: "Pokémon" },
-	{ category: "Trainer", title: "Trainer" },
-	{ category: "Energy", title: "Energy" },
-];
+import { copyButton } from "./deckControls";
 
 interface RenderOptions {
 	/** Whether the result is still needed; prices stop loading when it isn't. */
@@ -63,7 +59,8 @@ export async function renderDeck(
 ): Promise<void> {
 	root.empty();
 	const status = renderSummary(root, deck);
-	renderProblems(root, deck, retry);
+	renderProblems(root, deck);
+	renderActions(plugin, root, deck, retry);
 	const priceEls = renderCards(plugin, root, deck.cards, addControls);
 	renderNotes(root, deck.cards);
 	if (!deck.missing) return;
@@ -95,7 +92,7 @@ function renderSummary(root: HTMLElement, deck: Deck): HTMLElement {
 	return status;
 }
 
-function renderProblems(root: HTMLElement, deck: Deck, retry: () => void): void {
+function renderProblems(root: HTMLElement, deck: Deck): void {
 	const problems = [...errorMessages(deck.errors), ...deckWarnings(deck), ...deck.notes];
 	if (deck.uncertain.length) {
 		problems.push(`Some cards of ${deck.uncertain.join(", ")} could not be loaded, so copies used there may be counted here.`);
@@ -104,14 +101,21 @@ function renderProblems(root: HTMLElement, deck: Deck, retry: () => void): void 
 		const list = root.createEl("ul", { cls: "pokemon-price-warning" });
 		for (const text of problems) list.createEl("li", { text });
 	}
-	if (deck.incomplete || deck.uncertain.length) {
-		const button = root.createEl("button", { text: "Retry" });
+}
+
+function renderActions(plugin: PokemonCollectionPlugin, root: HTMLElement, deck: Deck, retry: () => void): void {
+	const canRetry = deck.incomplete || deck.uncertain.length > 0;
+	if (!canRetry && !deck.total) return;
+	const actions = root.createDiv({ cls: "pokemon-collection-actions pokemon-deck-actions" });
+	if (canRetry) {
+		const button = actions.createEl("button", { text: "Retry" });
 		button.title = "Look up the cards that could not be loaded";
 		button.onclick = () => {
 			button.disabled = true;
 			retry();
 		};
 	}
+	if (deck.total) copyButton(actions, plugin, deck);
 }
 
 /** Returns the element for the cheapest version of each card. */
@@ -122,7 +126,7 @@ function renderCards(
 	addControls: RenderOptions["addControls"]
 ): Map<DeckEntry, HTMLElement> {
 	const priceEls = new Map<DeckEntry, HTMLElement>();
-	for (const { category, title } of SECTIONS) {
+	for (const { category, title } of DECK_SECTIONS) {
 		const section = cards.filter((c) => c.category === category);
 		if (!section.length) continue;
 		const copies = section.reduce((sum, c) => sum + c.need, 0);
@@ -162,7 +166,7 @@ function renderCard(
 	info.createDiv({ cls: "pokemon-deck-name", text: card.name });
 	if (card.owned.length) info.createDiv({ text: `Owned: ${versionList(card.owned)}` });
 	if (card.have < card.need && card.elsewhere.length) {
-		info.createDiv({ cls: "pokemon-deck-check", text: `Used in: ${elsewhereText(card.elsewhere)}` });
+		info.createDiv({ cls: "pokemon-deck-check", text: `Used in: ${copiesText(card.elsewhere)}` });
 	}
 	if (card.toCheck.length) {
 		info.createDiv({ cls: "pokemon-deck-check", text: `To check: ${versionList(card.toCheck)}` });

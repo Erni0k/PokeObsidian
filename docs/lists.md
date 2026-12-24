@@ -42,9 +42,19 @@ The card is added to that note (merged into an existing row with the same card, 
 
 ## Finding trade candidates
 
-Run **Find trade candidates** to list every collection card you own **more than once** in the same language, with the number of spare copies and their value. Click **Add to trade note…** to write the spare copies into a trade note:
+Run **Find trade candidates** to list every collection card you own **more than once** in the same language, with the number of spare copies and their value. One copy of each card always stays, and so do the cards your [decks](#cards-your-decks-need) need. Click **Add to trade note…** to write the spare copies into a trade note:
 
 - If you have no trade note, one named *Trade* is created.
 - If you have exactly one, it is used; with several, you pick one.
 
-The trade note's quantity is set to the number of spare copies, so you can run the command again at any time to bring it up to date.
+The trade note's quantity is set to the number of spare copies, so you can run the command again at any time to bring it up to date. A card you own more than once but whose copies are all needed by decks is taken off the trade note. Other rows stay as they are.
+
+### Cards your decks need
+
+If you have [decks](decks.md) in your collection folder (decks elsewhere don't count), the copies they need are not spare. Under each card you see how many copies stay and for which decks, for example *Keep 4 for Dragapult*. With **Keep cards for** you choose between all decks (the default) and [built decks](decks.md#built-decks) only.
+
+- **Any version that works the same counts**, as it does in the deck. If a deck needs 4 Ultra Ball and you own 3 each of two versions, 4 of the 6 stay. The cheapest versions stay first, and those without a price in your current currency last.
+- **The copy that always stays counts too.** With 5 copies and a deck that needs 4, you have 1 to trade.
+- **Built decks each keep their own copies. Decks that aren't built share them**, because they don't reserve cards. Two unbuilt decks with 4 Ultra Ball each keep 4 copies, two built ones keep 8. Trading the spare copies doesn't change how many cards these decks say you own.
+- **To check** marks a card that may be another version of one a deck is still missing. It is not kept, so compare its text before you trade it.
+- If some cards of a deck are unknown, because they could not be loaded or a line of its list can't be read, the window names the deck and the lines. Copies the deck needs may then be listed as spare. **Retry** loads the cards again.

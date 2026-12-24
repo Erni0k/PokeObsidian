@@ -5,34 +5,13 @@ import type { DeckLine } from "../deckList";
 import type { DeckPlace, ListedDeck } from "../services/DeckLibrary";
 import { DeckCardSearch } from "./DeckCardSearch";
 import { DeckDrawing } from "./DeckDrawing";
-import { addMissingToWishlist, builtCheckbox, openNote, tryChange } from "./deckControls";
+import { addMissingToWishlist, builtCheckbox, onClickOnce, openNote, setInactive, tryChange } from "./deckControls";
 import { renderDeck } from "./deckRenderer";
 
 function iconButton(parent: HTMLElement, icon: string, label: string): HTMLButtonElement {
 	const button = parent.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
 	setIcon(button, icon);
 	return button;
-}
-
-/** Unlike `disabled`, this leaves the focus on the button. */
-function setInactive(button: HTMLButtonElement, inactive: boolean): void {
-	button.setAttribute("aria-disabled", String(inactive));
-}
-
-/** Run `action` on a click. Clicks while it runs do nothing. */
-function onClickOnce(button: HTMLButtonElement, action: () => Promise<unknown>): void {
-	let running = false;
-	button.onclick = async () => {
-		if (running) return;
-		running = true;
-		setInactive(button, true);
-		try {
-			await action();
-		} finally {
-			running = false;
-			setInactive(button, false);
-		}
-	};
 }
 
 /** The parts of the header that change with the deck. */
@@ -107,12 +86,13 @@ export class DeckEditorPane extends Component {
 	/** Returns a function that puts the focus back on the same button of the redrawn deck. */
 	private rememberFocus(): () => void {
 		const { deckEl } = this;
+		const labelOf = (el: Element): string | null => el.getAttribute("aria-label") ?? el.textContent;
 		const focused = deckEl.doc.activeElement;
-		const label = deckEl.contains(focused) && focused?.getAttribute("aria-label");
+		const label = focused && deckEl.contains(focused) && labelOf(focused);
 		if (!focused || !label) return () => undefined;
 		const byKeyboard = focused.matches(":focus-visible");
 		return () => {
-			const same = Array.from(deckEl.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === label);
+			const same = Array.from(deckEl.querySelectorAll("button")).find((b) => labelOf(b) === label);
 			if (same) same.focus();
 			// After a tap this would open the keyboard of a phone.
 			else if (byKeyboard) this.search.focus();

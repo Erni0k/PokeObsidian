@@ -10,7 +10,7 @@ import {
 	printText,
 	removeLine,
 	setWithNumber,
-	tcgLivePrint,
+	tcgdexPrint,
 } from "../deckList";
 import { editDeckList, withBuilt } from "../deckNote";
 import { mapParallel, REQUESTS_AT_ONCE } from "../parallel";
@@ -18,6 +18,8 @@ import { setAndNumber } from "../setAndNumber";
 import { defaultVariantForCard } from "../variants";
 import { isPocketId } from "./ApiService";
 import { buildEntryFromCard } from "./buildEntry";
+import type { FoundCard } from "./CardEquivalenceService";
+import { tcgLivePrint } from "./deckExport";
 import type { DeckPlace } from "./DeckLibrary";
 
 const MAX_RESULTS = 40;
@@ -66,7 +68,7 @@ export class DeckEditor {
 		const added = await equivalence.versionsOf(card.id, "en");
 		if (added.status === "unavailable") throw new Error("it could not be loaded, check your connection");
 		if (added.status === "unrecognized") throw new Error("it can't be used in a deck");
-		const text = await this.lineFor(card);
+		const text = await this.lineFor(card, added);
 		const cards = (await deckLibrary.count(place))?.deck.cards ?? [];
 		const printsOf = (lines: DeckLine[]): string[] => lines.map((l) => printText(l.text));
 		// The list may have changed since it was counted, so lines are matched by what they say.
@@ -87,7 +89,7 @@ export class DeckEditor {
 		const { api } = this.plugin;
 		const direct = codeAndNumber(text);
 		if (direct && !/\s/.test(direct.code)) {
-			const { set, number } = tcgLivePrint(direct.code.toUpperCase(), direct.num.toUpperCase());
+			const { set, number } = tcgdexPrint(direct.code.toUpperCase(), direct.num.toUpperCase());
 			const setId = "id" in set ? set.id : await api.resolveSetCode(direct.code, "en", deep);
 			const found = setId ? await api.findCardsInSet(setWithNumber(setId, number), number, "en") : { cards: [] };
 			const cards = found.cards.filter((c) => !isPocketId(c.id));
@@ -155,19 +157,12 @@ export class DeckEditor {
 		return buildEntryFromCard(this.plugin, print, variant, "en", copies, this.plugin.price.priceFor(print, variant));
 	}
 
-	/** The line for one copy of a card, in the format of TCG Live if its set has a code there. */
-	private async lineFor(card: TcgdexCardBrief): Promise<string> {
-		const { api, decks } = this.plugin;
-		const setId = api.setIdFromCardId(card.id);
-		const number = card.localId ?? card.id.slice(setId.length + 1);
-		const code = await api.setAbbreviation(setId, "en");
-		const texts = [
-			...(code ? [`1 ${card.name} ${code} ${number.replace(/^0+(?=\d)/, "")}`] : []),
-			`1 ${card.name} ${card.id}`,
-		];
-		for (const text of texts) {
-			if ((await decks.linesOf(card, parseDeckList(text).lines)).length) return text;
-		}
+	/** The line for one copy of a card, in the format of TCG Live if it has a code there. */
+	private async lineFor(card: TcgdexCardBrief, found: FoundCard): Promise<string> {
+		const written = await tcgLivePrint(this.plugin, card.id, found);
+		if ("print" in written) return `1 ${written.print}`;
+		const text = `1 ${card.name} ${card.id}`;
+		if ((await this.plugin.decks.linesOf(card, parseDeckList(text).lines)).length) return text;
 		throw new Error("a deck list can't name its set and number");
 	}
 

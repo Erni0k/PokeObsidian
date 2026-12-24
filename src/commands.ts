@@ -7,12 +7,11 @@ import { AddByLinkModal } from "./ui/AddByLinkModal";
 import { ManualAddModal } from "./ui/ManualAddModal";
 import { BulkAddModal } from "./ui/BulkAddModal";
 import { SetChoice, SetCompletionModal } from "./ui/SetCompletionModal";
-import {
-	CreateListNoteModal,
-	NotePickerModal,
-	TradeCandidatesModal,
-} from "./ui/ListModals";
-import type { NoteEntries, TradeCandidate } from "./services/CollectionService";
+import { CreateListNoteModal, NotePickerModal } from "./ui/ListModals";
+import { cards } from "./ui/deckControls";
+import { TradeCandidatesModal } from "./ui/TradeCandidatesModal";
+import type { NoteEntries } from "./services/CollectionService";
+import type { TradeCandidate } from "./trade";
 import { createListNote, withListNote } from "./ui/listNotes";
 import { CsvImportModal, ExportScopeModal, ImportOutcome, ImportPlan } from "./ui/CsvModals";
 import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
@@ -318,28 +317,39 @@ export class CommandController {
 		).open();
 	}
 
-	/** Show collection cards with Qty > 1 and offer to write them to a trade note. */
+	/** Show collection cards with Qty > 1 and offer to write the copies no deck needs to a trade note. */
 	private async findTradeCandidates(): Promise<void> {
-		const candidates = await this.plugin.collection.tradeCandidates();
-		if (!candidates.length) {
-			new Notice("No duplicates: every collection card has Qty 1.");
-			return;
+		const { collection, deckLibrary } = this.plugin;
+		try {
+			if (!(await collection.tradeCandidates()).length) {
+				new Notice("No duplicates: every collection card has Qty 1.");
+				return;
+			}
+			const hasDecks = (await deckLibrary.decks()).length > 0;
+			new TradeCandidatesModal(this.plugin, hasDecks, (candidates) =>
+				void withListNote(this.plugin, "trade", "Add spare copies to which trade note?", (file) =>
+					this.writeTradeNote(file, candidates)
+				)
+			).open();
+		} catch (err) {
+			console.error("[pokemon-collection] failed to find trade candidates", err);
+			new Notice(`Could not find trade candidates: ${errorText(err)}`, 10000);
 		}
-		new TradeCandidatesModal(this.plugin, candidates, () =>
-			void withListNote(this.plugin, "trade", "Add spare copies to which trade note?", (file) =>
-				this.writeTradeNote(file, candidates)
-			)
-		).open();
 	}
 
-	/** Upsert candidates into a trade note with Qty = spare copies (idempotent). */
+	/** Upsert candidates into a trade note with Qty = spare copies, and take off those without any (idempotent). */
 	private writeTradeNote(file: TFile, candidates: TradeCandidate[]): Promise<void> {
 		const { markdown: md, writer } = this.plugin;
+		const spare = candidates.filter((c) => c.surplus);
+		const needed = new Set(candidates.filter((c) => !c.surplus).map((c) => rowIdentity(c.entry)));
+		let removed = 0;
 		return writer.enqueue(async () => {
 			try {
 				await writer.modify(file, (content) => {
-					let entries = md.parseEntries(content);
-					for (const c of candidates) {
+					const before = md.parseEntries(content);
+					let entries = before.filter((e) => !needed.has(rowIdentity(e)));
+					removed = before.length - entries.length;
+					for (const c of spare) {
 						const id = rowIdentity(c.entry);
 						const price = c.unitPrice ? { price: c.unitPrice, currency: c.currency } : {};
 						const i = entries.findIndex((e) => rowIdentity(e) === id);
@@ -359,7 +369,14 @@ export class CommandController {
 				new Notice(`Could not write to ${file.basename}: ${errorText(err)}`, 10000);
 				return;
 			}
-			new Notice(`Wrote ${candidates.length} trade candidate(s) to ${file.basename}.`);
+			new Notice(
+				[
+					spare.length ? `Wrote ${cards(spare.length)} to ${file.basename}.` : "",
+					removed ? `Took ${cards(removed)} that your decks need off ${file.basename}.` : "",
+				]
+					.filter(Boolean)
+					.join(" ") || `Nothing to change in ${file.basename}.`
+			);
 			await this.plugin.app.workspace.getLeaf(false).openFile(file);
 		});
 	}

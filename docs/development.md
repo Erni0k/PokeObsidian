@@ -63,6 +63,7 @@ src/
   rarity.ts                   Groups rarity spellings and translations
   rows.ts                     Which rows are the same card, taking rows out of a table
   setAndNumber.ts             Reads "DRI 062" in a search
+  trade.ts                    Spare copies that no deck needs
   variantNames.ts             English names for TCGdex's translated variants
   variants.ts                 Variant options, defaults and matching
   parser/
@@ -82,6 +83,7 @@ src/
     DeckService.ts            Looks up and prices the cards of a deck list, creates deck notes
     DeckLibrary.ts            Every deck in the collection folder, counted together
     DeckEditor.ts             Card search and changes of deck notes, missing cards to a wishlist
+    deckExport.ts             Decks and cards in the format of TCG Live
   ui/
     CardSearchModal.ts        Search step of "Add card"
     VariantSelectorModal.ts   Variant, condition, grade, quantity and price step
@@ -104,10 +106,11 @@ src/
     DeckEditorPane.ts         Decks view: editor of one deck
     DeckCardSearch.ts         Card search of the deck editor
     DeckDrawing.ts            Redraws decks when they change, shows errors
-    deckControls.ts           "Built" checkbox, "Add missing to wishlist"
+    deckControls.ts           "Built" checkbox, "Copy for TCG Live", "Add missing to wishlist"
     CreateDeckModal.ts        "Create deck" dialog
     CardHistory.ts            pokemon-card block and price history modal
-    ListModals.ts             List note, trade candidate and note picker dialogs
+    ListModals.ts             List note and note picker dialogs
+    TradeCandidatesModal.ts   "Find trade candidates" dialog
     listNotes.ts              Creates and picks wishlist and trade notes
     CsvModals.ts              Export scope and import dialogs
     OrganizeModal.ts          "Organize collection" preview and result

@@ -2,7 +2,7 @@ import type { TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { TcgdexCardBrief } from "../types";
 import { buyable, DeckCard, DeckContents, DeckEntry, MissingPrices } from "../deck";
-import { DeckLine, parseDeckList, setWithNumber } from "../deckList";
+import { DeckLine, FoundLine, isGameOnlyCode, parseDeckList, setWithNumber } from "../deckList";
 import { sameName } from "../gameText";
 import { createNote, findNote, safeNoteName } from "../notes";
 import { mapParallel, REQUESTS_AT_ONCE } from "../parallel";
@@ -17,6 +17,13 @@ interface Failure {
 	reason: string;
 	/** Whether it can succeed later, with a connection. */
 	retry: boolean;
+}
+
+/** The card of a line, and its id if the line names the print. */
+interface Identified {
+	status: "found";
+	card: FoundCard;
+	id?: string;
 }
 
 /** Looks up the cards of deck lists, prices the missing ones and creates deck notes. */
@@ -39,21 +46,23 @@ export class DeckService {
 		const cards: DeckEntry[] = [];
 		const notes: string[] = [];
 		let incomplete = false;
-		for (const { line, result } of found) {
+		for (const { line: read, result } of found) {
 			if (result.status === "failed") {
-				errors.push({ line: line.line, text: line.text, reason: result.reason });
+				errors.push({ line: read.line, text: read.text, reason: result.reason });
 				incomplete ||= result.retry;
 				continue;
 			}
-			incomplete ||= !result.complete;
-			if (!sameName(line.name, result.name)) {
-				notes.push(`Line ${line.line}: “${line.text}” is counted as ${result.name}, the card with that set and number.`);
+			const { card, id } = result;
+			const line: FoundLine = { ...read, id };
+			incomplete ||= !card.complete;
+			if (!sameName(line.name, card.name)) {
+				notes.push(`Line ${line.line}: “${line.text}” is counted as ${card.name}, the card with that set and number.`);
 			}
-			const same = cards.find((c) => c.versions.some((v) => !v.check && v.id === result.versions[0].id));
+			const same = cards.find((c) => c.versions.some((v) => !v.check && v.id === card.versions[0].id));
 			if (same) {
 				same.lines.push(line);
 				same.need += line.count;
-			} else cards.push({ ...result, lines: [line], need: line.count });
+			} else cards.push({ ...card, lines: [line], need: line.count });
 		}
 		return {
 			cards,
@@ -120,15 +129,17 @@ export class DeckService {
 		const codes = new Set(lines.flatMap((l) => ("code" in l.set ? [l.set.code] : [])));
 		const ids = new Map<string, string | undefined>();
 		for (const code of codes) {
-			// TCG Live has its own codes for some promos ("SWSHALT"), which no set has.
-			ids.set(code, code.endsWith("ALT") ? undefined : await this.plugin.api.resolveSetCode(code, "en", true));
+			ids.set(code, isGameOnlyCode(code) ? undefined : await this.plugin.api.resolveSetCode(code, "en", true));
 		}
 		return ids;
 	}
 
-	private async identify(line: DeckLine, setIds: Map<string, string | undefined>): Promise<FoundCard | Failure> {
+	private async identify(line: DeckLine, setIds: Map<string, string | undefined>): Promise<Identified | Failure> {
 		const code = "code" in line.set ? line.set.code : undefined;
 		const setId = "id" in line.set ? line.set.id : setIds.get(line.set.code);
+		if (code && isGameOnlyCode(code)) {
+			return this.identifyByName(line, `only TCG Live knows ${code}, use the set and number on the card`, false);
+		}
 		if (!setId) {
 			// Offline, an unknown code looks the same as one whose set isn't loaded yet.
 			return this.identifyByName(line, `set ${code} not found, check the code and your connection`, true);
@@ -141,16 +152,17 @@ export class DeckService {
 		}
 		const card = set.cards?.find((c) => sameNumber(c.localId, line.number));
 		if (!card) return this.identifyByName(line, `${set.name} has no card ${line.number}`, false);
-		return this.foundOr(await this.plugin.equivalence.versionsOf(card.id, "en"), "this card can't be used in a deck", false);
+		const result = await this.plugin.equivalence.versionsOf(card.id, "en");
+		return this.foundOr(result, "this card can't be used in a deck", false, card.id);
 	}
 
 	/** Trainers and energy can be found without their print. */
-	private async identifyByName(line: DeckLine, reason: string, retry: boolean): Promise<FoundCard | Failure> {
+	private async identifyByName(line: DeckLine, reason: string, retry: boolean): Promise<Identified | Failure> {
 		return this.foundOr(await this.plugin.equivalence.versionsOfName(line.name), reason, retry);
 	}
 
-	private foundOr(result: EquivalenceResult, reason: string, retry: boolean): FoundCard | Failure {
-		if (result.status === "found") return result;
+	private foundOr(result: EquivalenceResult, reason: string, retry: boolean, id?: string): Identified | Failure {
+		if (result.status === "found") return { status: "found", card: result, id };
 		if (result.status === "unavailable") return { status: "failed", reason: UNAVAILABLE, retry: true };
 		return { status: "failed", reason, retry };
 	}

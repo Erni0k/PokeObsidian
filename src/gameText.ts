@@ -47,6 +47,14 @@ export function withEnergyNames(name: string): string {
 	});
 }
 
+/** An energy card's name with a symbol for its type, as TCG Live writes it: "Speed Lightning Energy" → "Speed {L} Energy". */
+export function withEnergySymbol(name: string): string {
+	return name.replace(/(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy)(?= Energy$)/, (type) => {
+		const letter = Object.keys(ENERGY_LETTERS).find((l) => ENERGY_LETTERS[l] === type.toLowerCase());
+		return `{${letter?.toUpperCase()}}`;
+	});
+}
+
 /** Whether two spellings name the same card, e.g. "Basic Fire Energy" and "Fire Energy". */
 export function sameName(a: string, b: string): boolean {
 	const key = (name: string): string => plain(name.match(BASIC_ENERGY)?.[1] ?? withoutPerson(name));

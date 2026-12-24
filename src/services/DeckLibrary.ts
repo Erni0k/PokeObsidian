@@ -1,6 +1,6 @@
 import { debounce, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
-import { countDeck, Deck, DeckContents, DeckToCount, OwnedCard } from "../deck";
+import { countDeck, Deck, DeckContents, LoadedDeck, OwnedCard } from "../deck";
 import { deckListsIn, isBuilt, sameList } from "../deckNote";
 import { mapParallel } from "../parallel";
 
@@ -110,6 +110,11 @@ export class DeckLibrary {
 		return (await this.load()).decks;
 	}
 
+	/** Every deck with its cards looked up, by name, or only the built ones. */
+	async loadDecks(builtOnly: boolean): Promise<LoadedDeck[]> {
+		return this.loadCards((await this.decks()).filter((d) => d.built || !builtOnly));
+	}
+
 	/** Compare a deck with the cards you own that no other built deck uses; null when the deck is gone. */
 	async count({ file, index }: DeckPlace): Promise<{ listed: ListedDeck; deck: Deck } | null> {
 		const { decks, owned } = await this.load();
@@ -132,10 +137,17 @@ export class DeckLibrary {
 	}
 
 	private async countAmong(decks: NamedDeck[], deck: NamedDeck, owned: OwnedCard[]): Promise<Deck> {
-		const load = async ({ name, list }: NamedDeck): Promise<DeckToCount> => ({ name, contents: await this.lookUp(list) });
 		const built = decks.filter((d) => d.built);
-		const loaded = await mapParallel(built, DECKS_AT_ONCE, load);
-		return countDeck(deck.built ? loaded[built.indexOf(deck)] : await load(deck), loaded, owned);
+		const loaded = await this.loadCards(built);
+		return countDeck(deck.built ? loaded[built.indexOf(deck)] : (await this.loadCards([deck]))[0], loaded, owned);
+	}
+
+	private loadCards(decks: NamedDeck[]): Promise<LoadedDeck[]> {
+		return mapParallel(decks, DECKS_AT_ONCE, async ({ name, list, built }) => ({
+			name,
+			built,
+			contents: await this.lookUp(list),
+		}));
 	}
 
 	private lookUp(list: string): Promise<DeckContents> {

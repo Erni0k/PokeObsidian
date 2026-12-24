@@ -10,6 +10,10 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 - **Decks view**, opened from the ribbon or with **Open decks**. Lists every deck in your collection folder with owned and missing cards and their cost. You can create decks, search for cards to add, and change or remove cards; changes are written to the deck's note and leave the rest of it alone. → [The Decks view](docs/decks.md#the-decks-view)
 - **Built decks.** Mark a deck as built, in the view or with `pokemon-deck-built: true` in the note's properties, and its cards are reserved: other decks don't count them, and a deck that is short of a card shows which deck has it. → [Built decks](docs/decks.md#built-decks)
 - **Add missing to wishlist** adds the cheapest version of each card a deck is missing to a wishlist. Running it again doesn't add them twice.
+- **Copy for TCG Live** copies a deck in the format of Pokémon TCG Live, from the `pokemon-deck` block and the Decks view, even if the list came from PokemonCard.io. Cards the format has no code for are named in a message. → [Copying a deck to TCG Live](docs/decks.md#copying-a-deck-to-tcg-live)
+
+### Changed
+- **Find trade candidates** keeps the cards your decks need, in any version that works the same, and shows how many copies stay and for which decks. You can keep cards for all decks (the default) or only for built ones. Cards that decks need in full are taken off the trade note. Without decks nothing changes. → [Cards your decks need](docs/lists.md#cards-your-decks-need)
 
 ### Fixed
 - **Find trade candidates** no longer writes to a note named *Trade* that isn't a trade note.

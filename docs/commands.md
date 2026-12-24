@@ -41,7 +41,7 @@ All commands are available from the command palette (`Ctrl/Cmd + P`) under **Pok
 | --- | --- |
 | **Create wishlist / trade note** | Create a list note with the right frontmatter. → [Lists](lists.md) |
 | **Move card to collection** | Move the wishlist row under the cursor into a collection note *(Editing view, wishlist notes)*. |
-| **Find trade candidates** | List cards owned more than once and write the spare copies to a trade note. |
+| **Find trade candidates** | List cards owned more than once and write the copies your decks don't need to a trade note. → [Trade candidates](lists.md#finding-trade-candidates) |
 
 ## Import and export
 

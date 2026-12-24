@@ -48,11 +48,24 @@ pokemon-deck-built: true
 - If two built decks need the same copies, the first one by name gets them.
 - Decks that aren't built don't reserve anything, so two of them can count the same free copy.
 
+**Find trade candidates** keeps the cards your decks need, for all decks or only the built ones. → [Cards your decks need](lists.md#cards-your-decks-need)
+
+## Copying a deck to TCG Live
+
+**Copy for TCG Live**, in the block and in the Decks view's editor, puts the deck on the clipboard in the format of Pokémon TCG Live. Paste it into the game's deck import, or into a new deck here to get the same deck back.
+
+- Lists from PokemonCard.io are translated: `4 Dreepy sv6-128` becomes `4 Dreepy TWM 128`. Promos, Trainer Gallery and other subset cards get the codes the game uses, like `PR-SV 44` and `CRZ-GG 59`.
+- Each line keeps its version, even one you don't own. Comments are not copied.
+- A card TCG Live's format has no code for, such as one of the first promos, is left out, and a message names the line. The same goes for lines that can't be read or loaded.
+- If the version of a line isn't found, a line already in TCG Live's format is copied as written. For a trainer or energy from another list, a version that works the same is written instead. The message tells you.
+
+The game may still refuse a card it doesn't have, like most cards from before Sun & Moon.
+
 ## Supported lists
 
 | Source | Example line |
 | --- | --- |
-| Pokémon TCG Live (*Export* in the deck editor) | `4 Dreepy TWM 128` |
+| Pokémon TCG Live (*Export* in the deck editor) | `4 Dreepy TWM 128`, `2 Bibarel CRZ-GG 25`, `3 Basic {R} Energy Energy 10` |
 | PokemonCard.io | `4 Dreepy sv6-128` |
 
 Headings (`Trainer: 35`, `Total Cards: 60`), empty lines and lines starting with `//` or `#` are skipped. Any other line that can't be read or found is shown as an error with its line number in the block.
