@@ -17,6 +17,9 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 - **Move card to collection** takes only the copies it moves off the wishlist, not other rows of the same card.
 - German, French, Italian, Spanish and Portuguese cards get the same variant names as English ones (`reverse`, not `reverse-standard`), and their reverse holos no longer get the price of the normal card. Rows with the old names keep working and are renamed the next time the plugin writes the table. Run **Update all collection prices** to correct the prices; *Biggest movers* on the dashboard may show the correction once as a price change. Set completion and full-set galleries that used the old names load their set again when you next open them.
 - Rows typed into the table by hand, for cards the plugin has no TCGdex id for, no longer lose their quantity and other details when the plugin rewrites the table.
+- Renaming the **Card** or **Qty** column of a table no longer makes the plugin delete its cards or set their quantities to 0. The plugin leaves the note as it is and tells you which columns the table needs.
+- Adding or moving cards while **Update all collection prices** is running no longer gives a wrong value in the *Collection value over time* chart.
+- **Find trade candidates** no longer counts spare copies twice when the trade note has several rows of the same card, and writes prices in the right currency.
 - The **Add card** window no longer counts a card as added when it could not be written to the note.
 - **Update current note prices** and **Update selected card price** no longer undo changes made to the note while the prices were loading.
 

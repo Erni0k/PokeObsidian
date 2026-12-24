@@ -1,6 +1,7 @@
 import { MarkdownPostProcessorContext, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { SortDirection, SortField } from "../parser/MarkdownParser";
+import { errorText } from "../errors";
 import { isStale, timeAgo } from "../currency";
 
 /** Map a header label (lowercased) to a sortable field. */
@@ -159,6 +160,6 @@ async function applySort(
 		sortState.set(path, { field, dir });
 	} catch (err) {
 		console.error("[pokemon-collection] header sort failed", err);
-		new Notice("Could not sort the table.");
+		new Notice(`Could not sort the table: ${errorText(err)}`);
 	}
 }

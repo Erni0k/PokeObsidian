@@ -192,37 +192,31 @@ export class MarkdownParser {
 	}
 
 	private parseRows(block: string): CollectionEntry[] {
+		const table = this.readTable(block);
+		if (!table) return [];
+		return table.rows.flatMap((cells) => this.rowToEntry(cells, table.colMap) ?? []);
+	}
+
+	/** A table's rows and, from its header, the field each column holds. Null without a Card column. */
+	private readTable(block: string): { colMap: (ColField | null)[]; rows: string[][] } | null {
 		const lines = block
 			.split(/\r?\n/)
 			.map((l) => l.trim())
-			.filter((l) => l.startsWith("|"));
-		if (!lines.length) return [];
+			.filter((l) => l.startsWith("|"))
+			.map((l) => this.splitRow(l));
+		const header = lines.findIndex((cells) => this.isHeader(cells));
+		if (header < 0) return null;
+		return {
+			colMap: lines[header].map((c) => HEADER_FIELD[c.toLowerCase()] ?? null),
+			// Without the separator row that follows the header.
+			rows: lines
+				.slice(header + 1)
+				.filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c.replace(/\s/g, "")))),
+		};
+	}
 
-		// Locate the header row and build a column-index -> field map from it.
-		let colMap: (ColField | null)[] | null = null;
-		let headerSeen = false;
-		const entries: CollectionEntry[] = [];
-
-		for (const line of lines) {
-			const cells = this.splitRow(line);
-			const lower = cells.map((c) => c.toLowerCase());
-
-			if (!colMap) {
-				if (lower.includes("card")) {
-					colMap = lower.map((l) => HEADER_FIELD[l] ?? null);
-					headerSeen = true;
-				}
-				continue;
-			}
-			// Skip the separator row that follows the header.
-			if (cells.every((c) => /^:?-{2,}:?$/.test(c.replace(/\s/g, "")))) {
-				continue;
-			}
-			const entry = this.rowToEntry(cells, colMap);
-			if (entry) entries.push(entry);
-		}
-
-		return headerSeen ? entries : [];
+	private isHeader(cells: string[]): boolean {
+		return cells.some((c) => c.toLowerCase() === "card");
 	}
 
 	/** Build an entry from split cells using the header-derived column map. */
@@ -251,10 +245,15 @@ export class MarkdownParser {
 		const rawKey = commentKey || (legacyId.includes(":") ? legacyId : "");
 		if (rawKey) {
 			const parsed = this.splitKey(rawKey);
-			id = parsed.id;
-			variant = parsed.variant;
 			keyCond = parsed.condition;
 			keyGrade = parsed.grade;
+			if (rawKey.includes("|")) {
+				// No TCGdex id. Versions before 1.2.0 left colons in the names, so the key can't be split.
+				id = this.naturalId(name, get("setName"));
+			} else {
+				id = parsed.id;
+				variant = parsed.variant;
+			}
 		} else {
 			id = this.resolveIdByNaturalKey(name, get("setName").trim(), variant);
 		}
@@ -327,9 +326,14 @@ export class MarkdownParser {
 	}
 
 	/**
-	 * A stable key for rows whose TCGdex id could not be recovered. Without
-	 * colons in the names, since the id part of a key ends at the first one.
+	 * Stands in for the id in the key of a row whose TCGdex id could not be
+	 * recovered. Without colons, since the id part of a key ends at the first one.
 	 */
+	private naturalId(name: string, setName: string): string {
+		return `${setName}|${name}`.replace(/:/g, "").trim();
+	}
+
+	/** A stable key for rows whose TCGdex id could not be recovered. */
 	private naturalKey(
 		name: string,
 		setName: string,
@@ -337,7 +341,7 @@ export class MarkdownParser {
 		condition: string,
 		grade: string
 	): string {
-		return this.keyOf(`${setName}|${name}`.replace(/:/g, "").trim(), variant, condition, grade);
+		return this.keyOf(this.naturalId(name, setName), variant, condition, grade);
 	}
 
 	/**
@@ -351,16 +355,15 @@ export class MarkdownParser {
 		const header = section.inner
 			.split(/\r?\n/)
 			.map((l) => l.trim())
-			.find(
-				(l) =>
-					l.startsWith("|") &&
-					this.splitRow(l).some((c) => c.toLowerCase() === "card")
-			);
+			.find((l) => l.startsWith("|") && this.isHeader(this.splitRow(l)));
 		if (!header || header === row) return null;
 		return this.parseRows(`${header}\n${row}`)[0] ?? null;
 	}
 
-	/** Split a Markdown table row into trimmed cell values (handles `\|`). */
+	/**
+	 * Split a Markdown table row into trimmed cell values. Handles `\|`, and the
+	 * unescaped pipes that versions before 1.2.0 wrote inside a key comment.
+	 */
 	private splitRow(row: string): string[] {
 		// Split on unescaped pipes. (No regex lookbehind: it crashes on iOS < 16.4.)
 		const parts: string[] = [];
@@ -370,6 +373,8 @@ export class MarkdownParser {
 			if (c === "\\" && row[i + 1] === "|") {
 				cell += "\\|";
 				i++;
+			} else if (c === "|" && /<!--\s*k:(?!.*-->)/.test(cell) && row.includes("-->", i)) {
+				cell += c;
 			} else if (c === "|") {
 				parts.push(cell);
 				cell = "";
@@ -545,7 +550,8 @@ export class MarkdownParser {
 	/**
 	 * Replace the collection section in `content` with a table for `entries`.
 	 * Requires an existing section; returns null if none is present so the
-	 * caller can decide where to insert a fresh one.
+	 * caller can decide where to insert a fresh one. Throws if the cards in the
+	 * existing table can't be read, since they would be lost.
 	 */
 	replaceSection(
 		content: string,
@@ -553,8 +559,17 @@ export class MarkdownParser {
 	): string | null {
 		const section = this.findSection(content);
 		if (!section) return null;
+		this.requireReadable(content);
 		const rendered = this.renderSection(entries);
 		return content.slice(0, section.start) + rendered + content.slice(section.end);
+	}
+
+	/** Throws, with the reason, if `content` has a table its cards can't be read from. */
+	requireReadable(content: string): void {
+		const block = this.findSection(content)?.inner ?? "";
+		if (/^\s*\|/m.test(block) && !this.readTable(block)?.colMap.includes("quantity")) {
+			throw new Error('the card table needs columns named "Card" and "Qty"');
+		}
 	}
 
 	/** Like {@link replaceSection}, but a note without a section gets one at its end. */

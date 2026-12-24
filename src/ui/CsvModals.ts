@@ -1,5 +1,6 @@
 import { App, ButtonComponent, Modal, Notice, Setting, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
+import { errorText } from "../errors";
 import {
 	autoMapping,
 	CSV_FIELD_LABELS,
@@ -293,7 +294,7 @@ export class CsvImportModal extends Modal {
 			this.renderLeftOut(this.body, this.result, skipped > 0);
 		} catch (err) {
 			console.error("[pokemon-collection] CSV import failed", err);
-			new Notice(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+			new Notice(`Import failed: ${errorText(err)}`);
 			button.setDisabled(false).setButtonText("Import");
 		} finally {
 			this.busy = false;

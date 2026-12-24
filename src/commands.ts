@@ -13,7 +13,7 @@ import {
 	NotePickerModal,
 	TradeCandidatesModal,
 } from "./ui/ListModals";
-import type { ListType, TradeCandidate } from "./services/CollectionService";
+import type { ListType, NoteEntries, TradeCandidate } from "./services/CollectionService";
 import { CsvImportModal, ExportScopeModal, ImportOutcome, ImportPlan } from "./ui/CsvModals";
 import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
 import { toCsv } from "./csv";
@@ -23,6 +23,7 @@ import { ensureFolder, safeNoteName } from "./notes";
 import { rowIdentity, withoutRows } from "./rows";
 import { InsertOptions, setEditorValue } from "./services/NoteWriter";
 import { addedMessage } from "./ui/addedMessage";
+import { errorText } from "./errors";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
 import { OrganizeModal } from "./ui/OrganizeModal";
 
@@ -196,9 +197,14 @@ export class CommandController {
 			const current = editor.getValue();
 			const entries = md.parseEntries(current);
 			const sorted = md.sortEntries(entries, field, dir);
-			const newContent = md.replaceSection(current, sorted);
-			if (newContent) setEditorValue(editor, newContent);
-			new Notice(`Sorted by ${field} (${dir}).`);
+			try {
+				const newContent = md.replaceSection(current, sorted);
+				if (newContent) setEditorValue(editor, newContent);
+				new Notice(`Sorted by ${field} (${dir}).`);
+			} catch (err) {
+				console.error("[pokemon-collection] sort failed", err);
+				new Notice(`Could not sort the table: ${errorText(err)}`);
+			}
 		}).open();
 	}
 
@@ -258,6 +264,7 @@ export class CommandController {
 			new Notice('Use this in a wishlist note (frontmatter "pokemon-list: wishlist").');
 			return;
 		}
+		if (!this.canRead(file, editor.getValue())) return;
 		const entry = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
 		if (!entry?.key) {
 			new Notice("Place the cursor on a card row in the wishlist table.");
@@ -290,9 +297,7 @@ export class CommandController {
 						new Notice(`Moved ${entry.name} (${entry.variant}) ×${qty} to ${target.basename}.`);
 					} catch (err) {
 						console.error("[pokemon-collection] move failed", err);
-						new Notice(
-							`Could not move the card: ${err instanceof Error ? err.message : String(err)}`
-						);
+						new Notice(`Could not move the card to ${target.basename}: ${errorText(err)}`);
 					}
 				})
 		).open();
@@ -333,16 +338,29 @@ export class CommandController {
 	private writeTradeNote(file: TFile, candidates: TradeCandidate[]): Promise<void> {
 		const { markdown: md, writer } = this.plugin;
 		return writer.enqueue(async () => {
-			await writer.modify(file, (content) => {
-				const entries = md.parseEntries(content);
-				for (const c of candidates) {
-					const price = c.unitPrice || c.entry.price;
-					const i = entries.findIndex((e) => rowIdentity(e) === rowIdentity(c.entry));
-					if (i >= 0) entries[i] = { ...entries[i], quantity: c.surplus, price: price ?? entries[i].price };
-					else entries.push({ ...c.entry, quantity: c.surplus, price });
-				}
-				return md.putEntries(content, md.autoSort(entries));
-			});
+			try {
+				await writer.modify(file, (content) => {
+					let entries = md.parseEntries(content);
+					for (const c of candidates) {
+						const id = rowIdentity(c.entry);
+						const price = c.unitPrice ? { price: c.unitPrice, currency: c.currency } : {};
+						const i = entries.findIndex((e) => rowIdentity(e) === id);
+						if (i >= 0) {
+							const row = { ...entries[i], quantity: c.surplus, ...price };
+							entries[i] = row;
+							// The surplus covers every row of the card, so one row has to hold it all.
+							entries = entries.filter(
+								(e) => e === row || rowIdentity(e) !== id || e.number !== row.number
+							);
+						} else entries.push({ ...c.entry, quantity: c.surplus, ...price });
+					}
+					return md.putEntries(content, md.autoSort(entries));
+				});
+			} catch (err) {
+				console.error("[pokemon-collection] failed to write the trade note", err);
+				new Notice(`Could not write to ${file.basename}: ${errorText(err)}`, 10000);
+				return;
+			}
 			new Notice(`Wrote ${candidates.length} trade candidate(s) to ${file.basename}.`);
 			await this.plugin.app.workspace.getLeaf(false).openFile(file);
 		});
@@ -567,10 +585,22 @@ export class CommandController {
 		return written.cards;
 	}
 
+	/** Whether the cards of a note can be read; shows why if not. */
+	private canRead(file: TFile, content: string): boolean {
+		try {
+			this.plugin.markdown.requireReadable(content);
+			return true;
+		} catch (err) {
+			new Notice(`Could not read ${file.basename}: ${errorText(err)}`, 10000);
+			return false;
+		}
+	}
+
 	// --- Update selected card ----------------------------------------------
 
 	private async updateSelectedCard(editor: Editor, file: TFile): Promise<void> {
 		const md = this.plugin.markdown;
+		if (!this.canRead(file, editor.getValue())) return;
 		const row = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
 		if (!row) {
 			new Notice("Place the cursor on a card row in the collection table.");
@@ -585,7 +615,8 @@ export class CommandController {
 		const market = await this.marketPrices([row]);
 		notice.hide();
 
-		await this.writePrices(file, market, (e) => rowIdentity(e) === rowIdentity(row));
+		const isRow = (e: CollectionEntry): boolean => rowIdentity(e) === rowIdentity(row);
+		if (!(await this.plugin.writer.enqueue(() => this.writePrices(file, market, isRow)))) return;
 
 		const price = this.plugin.price.rowPrice(
 			market.get(md.printingKey(row)),
@@ -604,7 +635,9 @@ export class CommandController {
 	/** Fetch fresh prices for every row of one note. */
 	async updateFilePrices(file: TFile): Promise<void> {
 		const { markdown, writer } = this.plugin;
-		const entries = markdown.parseEntries(await writer.read(file));
+		const content = await writer.read(file);
+		if (!this.canRead(file, content)) return;
+		const entries = markdown.parseEntries(content);
 		if (!entries.length) {
 			new Notice("This note has no cards to update.");
 			return;
@@ -612,7 +645,7 @@ export class CommandController {
 		const notice = new Notice(`Updating ${entries.length} cards…`, 0);
 		try {
 			const market = await this.marketPrices(entries);
-			await this.writePrices(file, market);
+			if (!(await writer.enqueue(() => this.writePrices(file, market)))) return;
 		} finally {
 			notice.hide();
 		}
@@ -634,49 +667,45 @@ export class CommandController {
 	}
 
 	private async runUpdateAllPrices(): Promise<void> {
-		const md = this.plugin.markdown;
-		const files = await this.plugin.collection.getCollectionFiles();
-		if (!files.length) {
+		const { collection, markdown: md, writer } = this.plugin;
+		const scanned = await collection.scanNotes();
+		if (!scanned.length) {
 			new Notice("No collection notes found in the configured folder.");
 			return;
 		}
-
-		// First pass: read notes and collect every row.
-		const notes: Array<{ file: TFile; content: string; entries: CollectionEntry[] }> =
-			[];
-		const all: CollectionEntry[] = [];
-		for (const file of files) {
-			const content = await this.plugin.app.vault.read(file);
-			const entries = md.parseEntries(content);
-			notes.push({ file, content, entries });
-			all.push(...entries);
-		}
+		const all = scanned.flatMap((n) => n.entries);
 
 		const printings = new Set(all.filter((e) => !e.grade).map((e) => md.printingKey(e)));
 		const notice = new Notice(`Updating prices for ${printings.size} cards…`, 0);
-		const market = await this.marketPrices(all);
+		let owned: NoteEntries[] | null;
+		try {
+			const market = await this.marketPrices(all);
+			owned = await writer.enqueue(async () => {
+				let complete = true;
+				// Cards may have moved between notes while prices loaded, so list the notes again.
+				for (const file of await collection.getCollectionFiles()) {
+					const written = await this.writePrices(file, market);
+					if (!written && collection.listTypeOf(file) === "collection") complete = false;
+				}
+				// Wishlists and trade lists get new prices too, but only what you own counts towards the value.
+				return complete ? collection.scanNotes(["collection"]) : null;
+			});
+		} finally {
+			notice.hide();
+		}
+		if (!owned) {
+			new Notice("The collection value was not recorded, because not every note could be updated.", 10000);
+			return;
+		}
 
-		// Second pass: rewrite each note and tally the portfolio value.
 		let totalValue = 0;
 		let totalCards = 0;
 		let otherCurrency = 0;
 		const cur = this.plugin.price.currency;
 		const uniq = new Set<string>();
 
-		for (const note of notes) {
-			let updated = md.autoSort(this.applyPrices(note.entries, market));
-			const changed = md.replaceSection(note.content, updated);
-			if (changed && changed !== note.content) {
-				// Re-apply to the current text: the note may have changed while prices loaded.
-				await this.plugin.app.vault.process(note.file, (content) => {
-					updated = md.autoSort(this.applyPrices(md.parseEntries(content), market));
-					return md.replaceSection(content, updated) ?? content;
-				});
-			}
-			// Prices of every list are refreshed (wishlist cost needs them),
-			// but the portfolio value counts only what you own.
-			if (this.plugin.collection.listTypeOf(note.file) !== "collection") continue;
-			for (const e of updated) {
+		for (const { entries } of owned) {
+			for (const e of entries) {
 				// Never add two currencies: a graded card's manual price in
 				// the old currency stays out of the total until re-entered.
 				if (e.price !== undefined && (e.currency ?? cur) !== cur) {
@@ -697,7 +726,6 @@ export class CommandController {
 			currency: cur,
 		});
 
-		notice.hide();
 		new Notice(
 			`Updated ${printings.size} cards. Collection value: ${formatMoney(totalValue, cur)}.` +
 				(otherCurrency
@@ -727,19 +755,30 @@ export class CommandController {
 		return map;
 	}
 
-	/** Re-price a note's rows as they are now: cards may have come or gone while prices loaded. */
-	private writePrices(
+	/**
+	 * Re-price a note's rows as they are now: cards may have come or gone while
+	 * prices loaded. Call it inside the writer's queue. Returns false after a
+	 * notice if the note could not be written.
+	 */
+	private async writePrices(
 		file: TFile,
 		market: Map<CardKey, number | undefined>,
 		only?: (e: CollectionEntry) => boolean
-	): Promise<void> {
+	): Promise<boolean> {
 		const { markdown: md, writer } = this.plugin;
-		return writer.enqueue(() =>
-			writer.modify(file, (content) => {
-				const updated = md.autoSort(this.applyPrices(md.parseEntries(content), market, only));
-				return md.replaceSection(content, updated) ?? content;
-			})
-		);
+		const reprice = (content: string): string => {
+			const updated = md.autoSort(this.applyPrices(md.parseEntries(content), market, only));
+			return md.replaceSection(content, updated) ?? content;
+		};
+		try {
+			const content = await writer.read(file);
+			if (reprice(content) !== content) await writer.modify(file, reprice);
+			return true;
+		} catch (err) {
+			console.error("[pokemon-collection] failed to update prices", err);
+			new Notice(`Could not update prices in ${file.basename}: ${errorText(err)}`, 10000);
+			return false;
+		}
 	}
 
 	/**

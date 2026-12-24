@@ -1,0 +1,2 @@
+/** The message of anything that can be thrown. */
+export const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));

@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting, TextComponent } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { TcgdexCardFull } from "../types";
+import { errorText } from "../errors";
 import { defaultVariant, variantOptions, VariantOption } from "../variants";
 import { buildEntryFromCard } from "./buildEntry";
 import {
@@ -76,11 +77,7 @@ export class VariantSelectorModal extends Modal {
 			this.build();
 		} catch (err) {
 			console.error("[pokemon-collection] variant modal render failed", err);
-			new Notice(
-				`Variant selector failed: ${
-					err instanceof Error ? err.message : String(err)
-				}`
-			);
+			new Notice(`Variant selector failed: ${errorText(err)}`);
 		}
 	}
 
@@ -234,11 +231,7 @@ export class VariantSelectorModal extends Modal {
 			await this.doConfirm();
 		} catch (err) {
 			console.error("[pokemon-collection] failed to add card", err);
-			new Notice(
-				`Could not add card: ${
-					err instanceof Error ? err.message : String(err)
-				}`
-			);
+			new Notice(`Could not add card: ${errorText(err)}`);
 		}
 	}
 

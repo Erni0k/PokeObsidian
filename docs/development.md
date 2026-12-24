@@ -51,11 +51,13 @@ src/
   condition.ts                Conditions, grades and their parsing
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
+  errors.ts                   Text of a thrown error
   language.ts                 Language names and labels
   notes.ts                    Safe note names, creating notes and folders
   priceHistory.ts             Price change calculations
   rarity.ts                   Groups rarity spellings and translations
   rows.ts                     Which rows are the same card, taking rows out of a table
+  variantNames.ts             English names for TCGdex's translated variants
   variants.ts                 Variant options, defaults and matching
   parser/
     MarkdownParser.ts         Reads, writes and sorts the collection table

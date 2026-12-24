@@ -2,6 +2,7 @@ import type { TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 import { cardNotePath } from "../cardLayout";
+import { errorText } from "../errors";
 import { langLabel } from "../language";
 import { findNote } from "../notes";
 import { rowId, withoutRows } from "../rows";
@@ -64,7 +65,6 @@ function countCards(entries: CollectionEntry[]): number {
 export const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 /** A note's path as shown to the user. */
 export const noteName = (path: string): string => path.replace(/\.md$/, "");
-export const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 /** Sorts the cards already in collection notes into the notes a layout picks for them. */
 export class CollectionOrganizer {

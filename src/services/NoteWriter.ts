@@ -1,6 +1,7 @@
 import { Editor, MarkdownView, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CardAdd, CollectionEntry } from "../types";
+import { errorText } from "../errors";
 import { createNote, findNote } from "../notes";
 
 /** Replace the whole document while keeping the cursor position stable. */
@@ -110,7 +111,7 @@ export class NoteWriter {
 				console.error("[pokemon-collection] failed to insert cards", err);
 				const what = cards.length === 1 ? cards[0].entry.name : "cards";
 				new Notice(
-					`Could not add ${what} to ${path.replace(/\.md$/, "")}: ${err instanceof Error ? err.message : String(err)}`,
+					`Could not add ${what} to ${path.replace(/\.md$/, "")}: ${errorText(err)}`,
 					10000
 				);
 				return null;
