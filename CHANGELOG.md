@@ -2,7 +2,7 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokeObsidian/releases).
 
-## [Unreleased]
+## [1.3.0] — 2026-12-24
 
 ### Added
 - **Decks.** The `pokemon-deck` block takes a deck list from Pokémon TCG Live or PokemonCard.io and shows which cards you own, which versions you own, how many are missing and what the cheapest versions cost. Every version that works the same in play counts, so a reprint from another set fills the slot. Versions that may differ are marked *To check* and not counted. The block also warns about lists that don't have 60 cards or have more than 4 copies of a card. → [Decks](docs/decks.md)
