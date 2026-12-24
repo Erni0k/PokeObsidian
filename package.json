@@ -1,6 +1,6 @@
 {
 	"name": "pokemon-collection",
-	"version": "1.3.0",
+	"version": "1.4.0",
 	"description": "Track a Pokemon TCG collection in Obsidian with TCGdex card data and market prices.",
 	"main": "main.js",
 	"scripts": {
