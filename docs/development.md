@@ -52,6 +52,7 @@ src/
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
   errors.ts                   Text of a thrown error
+  gameText.ts                 Whether two cards work the same in play
   language.ts                 Language names and labels
   notes.ts                    Safe note names, creating notes and folders
   priceHistory.ts             Price change calculations
@@ -62,7 +63,7 @@ src/
   parser/
     MarkdownParser.ts         Reads, writes and sorts the collection table
   services/
-    ApiService.ts             TCGdex REST client over requestUrl, with caching
+    ApiService.ts             TCGdex REST and GraphQL client over requestUrl, with caching
     CacheService.ts           cache.json, meta.json, price-history.json
     PriceService.ts           Price sources (Cardmarket, TCGplayer) and condition pricing
     CollectionService.ts      Folder scan, list types, aggregation and statistics
@@ -71,6 +72,7 @@ src/
     CsvImportService.ts       CSV formats, column mapping and row resolution
     NoteWriter.ts             Queued note writes, through the open editor or on disk
     CollectionOrganizer.ts    "Organize collection": plans and carries out the moves
+    CardEquivalenceService.ts Every version of a card that works the same in play
   ui/
     CardSearchModal.ts        Search step of "Add card"
     VariantSelectorModal.ts   Variant, condition, grade, quantity and price step

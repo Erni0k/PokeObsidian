@@ -13,6 +13,7 @@ import { SetCompletionService } from "./services/SetCompletionService";
 import { CsvImportService } from "./services/CsvImportService";
 import { NoteWriter } from "./services/NoteWriter";
 import { CollectionOrganizer } from "./services/CollectionOrganizer";
+import { CardEquivalenceService } from "./services/CardEquivalenceService";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { CommandController } from "./commands";
 import { DashboardBlock } from "./ui/DashboardBlock";
@@ -37,6 +38,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 	markdown!: MarkdownParser;
 	writer!: NoteWriter;
 	organizer!: CollectionOrganizer;
+	equivalence!: CardEquivalenceService;
 
 	commands!: CommandController;
 	private autoUpdateHandle: number | null = null;
@@ -53,6 +55,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 		this.collection = new CollectionService(this);
 		this.writer = new NoteWriter(this);
 		this.organizer = new CollectionOrganizer(this);
+		this.equivalence = new CardEquivalenceService(this);
 		this.setIndex = new SetIndexService(this);
 		await this.setIndex.load();
 		this.setCompletion = new SetCompletionService(this);

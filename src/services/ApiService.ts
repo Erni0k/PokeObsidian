@@ -1,8 +1,9 @@
-import { requestUrl, RequestUrlResponse } from "obsidian";
+import { requestUrl, RequestUrlParam, RequestUrlResponse } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type {
 	TcgdexCardBrief,
 	TcgdexCardFull,
+	TcgdexGameCard,
 	TcgdexSetBrief,
 	TcgdexSetFull,
 } from "../types";
@@ -16,7 +17,11 @@ import { englishDetail } from "../variantNames";
 
 const BASE_URL = "https://api.tcgdex.net/v2";
 
-/** Options for the cached GET. */
+/** The fields of {@link TcgdexGameCard}. */
+const GAME_FIELDS =
+	"id name category set{id} dexId hp types stage evolveFrom retreat energyType effect abilities{name effect} attacks{name cost damage effect}";
+
+/** Options for a cached request. */
 interface GetOptions {
 	/** Skip the fresh cache and hit the network. */
 	force?: boolean;
@@ -31,6 +36,9 @@ export interface CardSearchQuery {
 	number?: string;
 	set?: string;
 }
+
+/** Filter of {@link ApiService.getGameCards}. A text matches anywhere in the field, after "eq:" exactly. */
+export type GameCardFilter = { id: string } | { name: string } | { dexId: number };
 
 /** Result of resolving a "set code + number" lookup. */
 export interface CodeLookupResult {
@@ -59,8 +67,20 @@ export function sameNumber(localId: string | undefined, num: string): boolean {
 }
 
 /**
- * Thin TCGdex REST client built on Obsidian's `requestUrl` so it works on both
- * desktop and mobile (bypasses CORS). All GETs are cached through
+ * The cards in a GraphQL response, without repeats. TCGdex answers 200 even
+ * when a query fails: then a list is null. A card it can't return is null.
+ */
+function gameCardsIn(json: unknown): TcgdexGameCard[] | null {
+	const { data } = json as { data?: Record<string, (TcgdexGameCard | null)[] | null> | null };
+	const lists = Object.values(data ?? {});
+	if (!lists.length || lists.includes(null)) return null;
+	const cards = lists.flatMap((list) => list ?? []).filter((c): c is TcgdexGameCard => !!c);
+	return [...new Map(cards.map((c) => [c.id, c])).values()];
+}
+
+/**
+ * Thin TCGdex client built on Obsidian's `requestUrl` so it works on both
+ * desktop and mobile (bypasses CORS). All responses are cached through
  * {@link CacheService} with a TTL; on network failure we fall back to stale
  * cache so the plugin degrades gracefully offline.
  */
@@ -508,16 +528,41 @@ export class ApiService {
 	}
 
 	/**
-	 * Cached GET. Returns fresh cache when available, otherwise fetches; on
-	 * network error falls back to stale cache (offline support).
+	 * Cards matching any of `filters`, with everything that matters in play;
+	 * null when they are neither cached nor reachable. Only GraphQL returns full
+	 * cards in a list.
 	 */
-	private async get<T>(
-		path: string,
-		lang?: string,
+	getGameCards(filters: GameCardFilter[], lang: string): Promise<TcgdexGameCard[] | null> {
+		const params = filters.map((_, i) => `$f${i}:CardsFilters`).join(",");
+		const lists = filters
+			.map((_, i) => `c${i}:cards(filters:$f${i}) @locale(lang:$lang){${GAME_FIELDS}}`)
+			.join(" ");
+		const variables = { lang, ...Object.fromEntries(filters.map((f, i) => [`f${i}`, f])) };
+		const body = JSON.stringify({ query: `query($lang:String!,${params}){${lists}}`, variables });
+		return this.request(
+			`graphql:${body}`,
+			{ url: `${BASE_URL}/graphql`, method: "POST", contentType: "application/json", body },
+			gameCardsIn
+		);
+	}
+
+	/** Cached GET of a REST path. */
+	private get<T>(path: string, lang?: string, opts: GetOptions = {}): Promise<T | null> {
+		const key = `${lang || this.lang}${path}`;
+		return this.request(key, { url: `${BASE_URL}/${key}`, method: "GET" }, (json) => json as T, opts);
+	}
+
+	/**
+	 * Cached request. Returns fresh cache when available, otherwise fetches; on
+	 * network error falls back to stale cache (offline support). `read` takes
+	 * the data to cache out of the response, null if the response has none.
+	 */
+	private async request<T>(
+		cacheKey: string,
+		req: RequestUrlParam,
+		read: (json: unknown) => T | null,
 		opts: GetOptions = {}
 	): Promise<T | null> {
-		const l = lang || this.lang;
-		const cacheKey = `${l}${path}`;
 		const stale = (): T | null =>
 			opts.noStale ? null : this.plugin.cache.getStale<T>(cacheKey) ?? null;
 		if (!opts.force) {
@@ -525,21 +570,20 @@ export class ApiService {
 			if (fresh !== undefined) return fresh;
 		}
 
-		const url = `${BASE_URL}/${l}${path}`;
 		try {
 			const res: RequestUrlResponse = await requestUrl({
-				url,
-				method: "GET",
+				...req,
 				headers: { Accept: "application/json" },
 				throw: false,
 			});
 			// Non-2xx (e.g. 404 for an unknown id) is an expected answer, not an error.
 			if (res.status < 200 || res.status >= 300) return stale();
-			const data = res.json as T;
+			const data = read(res.json);
+			if (data === null) return stale();
 			await this.plugin.cache.put(cacheKey, data);
 			return data;
 		} catch (err) {
-			console.error(`[pokemon-collection] network error for ${url}`, err);
+			console.error(`[pokemon-collection] network error for ${req.url}`, err);
 			return stale();
 		}
 	}

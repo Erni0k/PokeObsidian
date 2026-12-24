@@ -194,6 +194,41 @@ export interface TcgdexCardFull {
 	pricing?: TcgdexPricing;
 }
 
+/** What matters in play on a card, as TCGdex's GraphQL API returns it: null where it has no data. */
+export interface TcgdexGameCard {
+	id: string;
+	name: string;
+	/** "Pokemon", "Trainer" or "Energy". */
+	category: string;
+	set: { id: string };
+	dexId: number[] | null;
+	hp: number | null;
+	types: string[] | null;
+	stage: string | null;
+	evolveFrom: string | null;
+	retreat: number | null;
+	/** "Normal" or "Special"; not always right, new special energies are "Normal". */
+	energyType: string | null;
+	/** Text of a trainer or energy card. */
+	effect: string | null;
+	abilities: TcgdexAbility[] | null;
+	/** An attack TCGdex has no name for is null. */
+	attacks: (TcgdexAttack | null)[] | null;
+}
+
+export interface TcgdexAbility {
+	name: string | null;
+	effect: string | null;
+}
+
+export interface TcgdexAttack {
+	name: string;
+	cost: string[] | null;
+	/** "70", "180+", "20×". */
+	damage: string | null;
+	effect: string | null;
+}
+
 /** One concrete printing of a card (type + optional subtype/stamp + pricing). */
 export interface TcgdexVariantDetailed {
 	/** "normal", "reverse", "holo", or another type TCGdex may add. */
