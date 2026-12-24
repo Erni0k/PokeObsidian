@@ -14,12 +14,14 @@ import { CsvImportService } from "./services/CsvImportService";
 import { NoteWriter } from "./services/NoteWriter";
 import { CollectionOrganizer } from "./services/CollectionOrganizer";
 import { CardEquivalenceService } from "./services/CardEquivalenceService";
+import { DeckService } from "./services/DeckService";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { CommandController } from "./commands";
 import { DashboardBlock } from "./ui/DashboardBlock";
 import { SetCompletionBlock } from "./ui/SetCompletionBlock";
 import { CardHistoryBlock } from "./ui/CardHistory";
 import { GalleryBlock } from "./ui/GalleryBlock";
+import { DeckBlock } from "./ui/DeckBlock";
 import { registerTableSort } from "./ui/tableSort";
 
 /** Legacy sidebar view type — detached on load so old leaves don't error. */
@@ -39,6 +41,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 	writer!: NoteWriter;
 	organizer!: CollectionOrganizer;
 	equivalence!: CardEquivalenceService;
+	decks!: DeckService;
 
 	commands!: CommandController;
 	private autoUpdateHandle: number | null = null;
@@ -56,6 +59,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 		this.writer = new NoteWriter(this);
 		this.organizer = new CollectionOrganizer(this);
 		this.equivalence = new CardEquivalenceService(this);
+		this.decks = new DeckService(this);
 		this.setIndex = new SetIndexService(this);
 		await this.setIndex.load();
 		this.setCompletion = new SetCompletionService(this);
@@ -105,6 +109,13 @@ export default class PokemonCollectionPlugin extends Plugin {
 				await child.render();
 			}
 		);
+
+		// Deck list with owned and missing cards: ```pokemon-deck```.
+		this.registerMarkdownCodeBlockProcessor("pokemon-deck", async (source, el, ctx) => {
+			const child = new DeckBlock(this, el, source);
+			ctx.addChild(child);
+			await child.render();
+		});
 
 		// Clickable column headers to sort collection tables in Reading view.
 		registerTableSort(this);

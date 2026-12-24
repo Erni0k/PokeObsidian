@@ -198,8 +198,11 @@ export interface TcgdexCardFull {
 export interface TcgdexGameCard {
 	id: string;
 	name: string;
+	/** Base image URL (without quality/extension suffix). */
+	image: string | null;
 	/** "Pokemon", "Trainer" or "Energy". */
 	category: string;
+	legal: { standard: boolean | null } | null;
 	set: { id: string };
 	dexId: number[] | null;
 	hp: number | null;

@@ -26,6 +26,7 @@ import { addedMessage } from "./ui/addedMessage";
 import { errorText } from "./errors";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
 import { OrganizeModal } from "./ui/OrganizeModal";
+import { CreateDeckModal } from "./ui/CreateDeckModal";
 
 /** Queue a card for the note at `path`. */
 function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd): void {
@@ -137,6 +138,12 @@ export class CommandController {
 						if (file) void plugin.app.workspace.getLeaf(true).openFile(file);
 					});
 				}).open(),
+		});
+
+		plugin.addCommand({
+			id: "create-deck",
+			name: "Create deck",
+			callback: () => new CreateDeckModal(plugin).open(),
 		});
 
 		plugin.addCommand({

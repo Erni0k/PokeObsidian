@@ -597,6 +597,90 @@ a.pokemon-collection-top-name:hover {
 	}
 }
 
+/* ---- Deck block ------------------------------------------------------- */
+.pokemon-deck-summary {
+	display: grid;
+	gap: 0.25rem;
+	margin-bottom: 0.75rem;
+}
+
+.pokemon-deck-owned {
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.pokemon-deck-summary progress {
+	width: 100%;
+}
+
+.pokemon-deck .pokemon-deck-section {
+	margin: 1rem 0 0.25rem;
+	font-size: inherit;
+	font-weight: var(--font-semibold);
+}
+
+.pokemon-deck-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+	column-gap: 1.5rem;
+}
+
+.pokemon-deck-card {
+	display: grid;
+	grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+	gap: 0.75rem;
+	padding: 0.4rem 0;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.pokemon-deck-thumb {
+	aspect-ratio: 63 / 88;
+	align-self: start;
+	border-radius: 3px;
+	overflow: hidden;
+	background: var(--background-modifier-border);
+}
+
+.pokemon-deck-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+}
+
+.pokemon-deck-card.is-missing .pokemon-deck-thumb img {
+	filter: grayscale(1);
+	opacity: 0.4;
+}
+
+.pokemon-deck-info {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+
+.pokemon-deck-name {
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+
+.pokemon-deck-count {
+	font-size: var(--font-ui-medium);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+
+.pokemon-deck-count.is-short {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+}
+
+.pokemon-deck-check {
+	color: var(--text-normal);
+}
+
 /* ---- Price source / freshness ---------------------------------------- */
 .pokemon-price-status {
 	font-size: var(--font-ui-smaller);

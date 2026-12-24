@@ -36,6 +36,23 @@ function plain(text: string): string {
 		.trim();
 }
 
+/** A trainer's name without the person some prints add: "Boss's Orders (Giovanni)". */
+const withoutPerson = (name: string): string => name.replace(/ \([^)]*\)$/, "");
+
+/** A card name with energy symbols in words: "Basic {L} Energy" → "Basic Lightning Energy". */
+export function withEnergyNames(name: string): string {
+	return name.replace(/\{([A-Z])\}/g, (symbol, letter: string) => {
+		const energy = ENERGY_LETTERS[letter.toLowerCase()];
+		return energy ? energy[0].toUpperCase() + energy.slice(1) : symbol;
+	});
+}
+
+/** Whether two spellings name the same card, e.g. "Basic Fire Energy" and "Fire Energy". */
+export function sameName(a: string, b: string): boolean {
+	const key = (name: string): string => plain(name.match(BASIC_ENERGY)?.[1] ?? withoutPerson(name));
+	return key(a) === key(b);
+}
+
 /** Attack damage in one spelling: "20×" and "20x", "50−" and "50-". */
 function plainDamage(damage: string | null): string {
 	return (damage ?? "").normalize("NFKC").toLowerCase().replace(/×/g, "x").replace(/[−–]/g, "-").replace(/\s/g, "");
@@ -49,12 +66,12 @@ export function basicEnergy(card: TcgdexGameCard): string | undefined {
 
 /**
  * The name that decides whether cards can be the same: with one kind of
- * apostrophe, and without the person some trainers name ("Boss's Orders
- * (Giovanni)"). "Charizard ex" and "Charizard EX" are different cards.
+ * apostrophe, and for trainers {@link withoutPerson}. "Charizard ex" and
+ * "Charizard EX" are different cards.
  */
 export function gameName(card: TcgdexGameCard): string {
 	const name = card.name.replace(/’/g, "'").trim();
-	return basicEnergy(card) ?? (card.category === "Trainer" ? name.replace(/ \([^)]*\)$/, "") : name);
+	return basicEnergy(card) ?? (card.category === "Trainer" ? withoutPerson(name) : name);
 }
 
 /** What is compared on a Pokémon besides the wording of its effects; null for what TCGdex has no data for. */

@@ -5,6 +5,8 @@ import type { TcgdexSetBrief, TcgdexSetFull } from "../types";
 const INDEX_FILE = "sets-index.json";
 /** Upper bound on per-set fetches when lazily resolving an unknown code. */
 const LAZY_FETCH_CAP = 120;
+/** Give up a lookup after this many sets in a row fail to load, as they do offline. */
+const LAZY_FAILURE_CAP = 3;
 
 export interface SetIndexEntry {
 	id: string;
@@ -188,10 +190,12 @@ export class SetIndexService {
 		const ids = briefs.map((b) => b.id).reverse();
 
 		let fetched = 0;
+		let failed = 0;
 		for (const id of ids) {
 			if (this.map(l)[id]?.full) continue; // codes already known
 			const set = await this.plugin.api.getSet(id, l);
 			fetched++;
+			failed = set ? 0 : failed + 1;
 			const a = set?.abbreviation;
 			if (
 				a?.official?.toUpperCase() === c ||
@@ -199,7 +203,7 @@ export class SetIndexService {
 			) {
 				return id;
 			}
-			if (fetched >= LAZY_FETCH_CAP) break;
+			if (fetched >= LAZY_FETCH_CAP || failed >= LAZY_FAILURE_CAP) break;
 		}
 		return this.findSetIdByCode(code, lang);
 	}

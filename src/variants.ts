@@ -18,7 +18,7 @@ function prettify(s: string): string {
 }
 
 /** True for a non-standard card size (e.g. jumbo), which is its own printing. */
-function oddSize(d: TcgdexVariantDetailed): boolean {
+export function oddSize(d: TcgdexVariantDetailed): boolean {
 	return !!d.size && d.size !== "standard";
 }
 

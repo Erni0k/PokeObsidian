@@ -22,7 +22,7 @@ The plugin works offline with cached data, and contacts these services when it n
 
 | Host | Used for | When |
 | --- | --- | --- |
-| `api.tcgdex.net` | Card, set and price data | Searching, adding cards, updating prices, loading sets, organizing cards whose rarity isn't known yet |
+| `api.tcgdex.net` | Card, set and price data | Searching, adding cards, updating prices, loading sets, showing decks, organizing cards whose rarity isn't known yet |
 | `assets.tcgdex.net` | Card images and set symbols | When images are displayed |
 
 All requests are read-only. They contain only what is being looked up — a card id, a set id, a search term or a language — and are made through Obsidian's built-in network API.

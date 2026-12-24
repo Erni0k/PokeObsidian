@@ -19,7 +19,7 @@ const BASE_URL = "https://api.tcgdex.net/v2";
 
 /** The fields of {@link TcgdexGameCard}. */
 const GAME_FIELDS =
-	"id name category set{id} dexId hp types stage evolveFrom retreat energyType effect abilities{name effect} attacks{name cost damage effect}";
+	"id name image category legal{standard} set{id} dexId hp types stage evolveFrom retreat energyType effect abilities{name effect} attacks{name cost damage effect}";
 
 /** Options for a cached request. */
 interface GetOptions {
@@ -57,13 +57,11 @@ export function isTcgdexId(id: string): boolean {
 	return !!id && !id.startsWith("manual-") && !id.includes("|");
 }
 
-/** Compare collector numbers leniently ("062" == "62", case-insensitive). */
+/** Compare collector numbers leniently ("062" == "62", "SWSH084" == "swsh84"). */
 export function sameNumber(localId: string | undefined, num: string): boolean {
 	if (!localId) return false;
-	const a = String(localId).toUpperCase();
-	const b = num.toUpperCase();
-	if (a === b) return true;
-	return a.replace(/^0+/, "") === b.replace(/^0+/, "");
+	const plain = (n: string): string => n.toUpperCase().replace(/^([A-Z]*)0+(?=.)/, "$1");
+	return plain(String(localId)) === plain(num);
 }
 
 /**
@@ -88,6 +86,8 @@ export class ApiService {
 	private plugin: PokemonCollectionPlugin;
 	/** Set ids whose English layer is being fetched or has no English set. */
 	private enPending = new Set<string>();
+	/** Requests in flight, by cache key. */
+	private running = new Map<string, Promise<unknown>>();
 
 	constructor(plugin: PokemonCollectionPlugin) {
 		this.plugin = plugin;
@@ -570,6 +570,17 @@ export class ApiService {
 			if (fresh !== undefined) return fresh;
 		}
 
+		// Several blocks can need the same data at once.
+		let running = this.running.get(cacheKey) as Promise<T | null> | undefined;
+		if (!running) {
+			running = this.fetch(cacheKey, req, read).finally(() => this.running.delete(cacheKey));
+			this.running.set(cacheKey, running);
+		}
+		return (await running) ?? stale();
+	}
+
+	/** Ask the network and cache the answer; null when there is none. */
+	private async fetch<T>(cacheKey: string, req: RequestUrlParam, read: (json: unknown) => T | null): Promise<T | null> {
 		try {
 			const res: RequestUrlResponse = await requestUrl({
 				...req,
@@ -577,14 +588,13 @@ export class ApiService {
 				throw: false,
 			});
 			// Non-2xx (e.g. 404 for an unknown id) is an expected answer, not an error.
-			if (res.status < 200 || res.status >= 300) return stale();
+			if (res.status < 200 || res.status >= 300) return null;
 			const data = read(res.json);
-			if (data === null) return stale();
-			await this.plugin.cache.put(cacheKey, data);
+			if (data !== null) await this.plugin.cache.put(cacheKey, data);
 			return data;
 		} catch (err) {
 			console.error(`[pokemon-collection] network error for ${req.url}`, err);
-			return stale();
+			return null;
 		}
 	}
 }

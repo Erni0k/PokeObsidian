@@ -7,7 +7,7 @@ import type {
 	TcgplayerPrice,
 } from "../types";
 import { currencySymbol } from "../currency";
-import { baseType, findDetail } from "../variants";
+import { baseType, findDetail, oddSize, variantOptions } from "../variants";
 import { DEFAULT_CONDITION_MULTIPLIERS, normalizeCondition } from "../condition";
 
 /**
@@ -211,6 +211,14 @@ export class PriceService {
 	/** Per-unit price of a variant from already-fetched card details. */
 	priceFor(card: TcgdexCardFull, variant: string): number | undefined {
 		return this.provider.priceFor(card, variant);
+	}
+
+	/** The price of a card's cheapest printing of playable size. */
+	cheapestPrice(card: TcgdexCardFull): number | undefined {
+		const prices = variantOptions(card)
+			.filter(({ detail }) => !detail || !oddSize(detail))
+			.flatMap(({ value }) => this.priceFor(card, value) ?? []);
+		return prices.length ? Math.min(...prices) : undefined;
 	}
 
 	/**

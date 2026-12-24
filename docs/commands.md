@@ -31,6 +31,7 @@ All commands are available from the command palette (`Ctrl/Cmd + P`) under **Pok
 | Command | Description |
 | --- | --- |
 | **Create dashboard note** | Create or open the dashboard note. → [Dashboard](dashboard.md) |
+| **Create deck** | Create a note for a deck, with a pasted deck list if you have one. → [Decks](decks.md) |
 | **Show set completion** | Create or open a note tracking a set. → [Set completion](set-completion.md) |
 
 ## Lists

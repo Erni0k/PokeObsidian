@@ -12,18 +12,28 @@ export interface CardVersion {
 	lang: "en" | "ja";
 	/** Probably the same card, but its text differs or TCGdex lacks part of it on one of them. */
 	check: boolean;
+	/** Whether this print is legal in Standard. */
+	standard: boolean;
+	/** Base image URL (without quality/extension suffix). */
+	image?: string;
+}
+
+export interface FoundCard {
+	status: "found";
+	/** English name, the one the limit of 4 copies counts by. */
+	name: string;
+	/** "Pokemon", "Trainer" or "Energy". */
+	category: string;
+	/** Basic energy, which the limit of 4 copies doesn't cover. */
+	basicEnergy: boolean;
+	/** Every version. The card itself comes first, or its English print if it is Japanese. */
+	versions: CardVersion[];
+	/** False when the Japanese versions could not be loaded. Those of trainers and energy are never looked up. */
+	complete: boolean;
 }
 
 export type EquivalenceResult =
-	| {
-			status: "found";
-			/** English name, the one the limit of 4 copies counts by. */
-			name: string;
-			/** Every version, the card itself included. */
-			versions: CardVersion[];
-			/** False when the Japanese versions could not be loaded. Those of trainers and energy are never looked up. */
-			complete: boolean;
-	  }
+	| FoundCard
 	/** Not a card TCGdex knows, a TCG Pocket card, or a Japanese card with no certain English print. */
 	| { status: "unrecognized" }
 	/** Neither cached nor reachable. */
@@ -35,13 +45,27 @@ interface SpeciesCards {
 	japanese: TcgdexGameCard[];
 }
 
+/** Filters for a name with either kind of apostrophe. */
+function nameFilters(name: string, prefix = "eq:"): GameCardFilter[] {
+	return [...new Set([name.replace(/’/g, "'"), name.replace(/'/g, "’")])].map((n) => ({ name: prefix + n }));
+}
+
 /** Filters that find every English card with the same {@link gameName}. */
 function sameNameFilters(card: TcgdexGameCard): GameCardFilter[] {
 	const name = gameName(card);
 	if (basicEnergy(card)) return [{ name: `eq:${name}` }, { name: `eq:Basic ${name}` }];
-	return [...new Set([name, name.replace(/'/g, "’")])].flatMap((n) =>
-		card.category === "Trainer" ? [{ name: `eq:${n}` }, { name: `${n} (` }] : [{ name: `eq:${n}` }]
-	);
+	return card.category === "Trainer" ? [...nameFilters(name), ...nameFilters(`${name} (`, "")] : nameFilters(name);
+}
+
+function cardVersion(card: TcgdexGameCard, lang: CardVersion["lang"], check: boolean): CardVersion {
+	return {
+		id: card.id,
+		setId: card.set.id,
+		lang,
+		check,
+		standard: !!card.legal?.standard,
+		image: card.image ?? undefined,
+	};
 }
 
 /** The Japanese cards that have one of the `english` versions as their English print. */
@@ -49,7 +73,7 @@ function japaneseVersions(species: SpeciesCards, english: Map<string, CardVersio
 	const prints = englishPrints(species.japanese, species.english);
 	return species.japanese.flatMap((c) => {
 		const found = (prints.get(c.id) ?? []).flatMap((print) => english.get(print.id) ?? []);
-		return found.length ? [{ id: c.id, setId: c.set.id, lang: "ja", check: found.every((v) => v.check) }] : [];
+		return found.length ? [cardVersion(c, "ja", found.every((v) => v.check))] : [];
 	});
 }
 
@@ -75,6 +99,15 @@ export class CardEquivalenceService {
 		return lang === "en" ? this.versionsOfEnglish(found[0]) : this.versionsOfJapanese(found[0]);
 	}
 
+	/** The versions of a trainer or energy known only by its English name. A Pokémon's name can stand for several cards. */
+	async versionsOfName(name: string): Promise<EquivalenceResult> {
+		const found = await this.cards(nameFilters(name), "en");
+		if (!found) return { status: "unavailable" };
+		const cards = found.filter((c) => c.category !== "Pokemon");
+		const card = cards.find((c) => c.legal?.standard) ?? cards[0];
+		return card ? this.versionsOfEnglish(card) : { status: "unrecognized" };
+	}
+
 	private async versionsOfJapanese(card: TcgdexGameCard): Promise<EquivalenceResult> {
 		const dexId = card.dexId?.[0];
 		if (!dexId) return { status: "unrecognized" };
@@ -92,7 +125,7 @@ export class CardEquivalenceService {
 		const english = new Map<string, CardVersion>();
 		for (const c of candidates) {
 			const match = compareCards(card, c);
-			if (match !== "different") english.set(c.id, { id: c.id, setId: c.set.id, lang: "en", check: match === "check" });
+			if (match !== "different") english.set(c.id, cardVersion(c, "en", match === "check"));
 		}
 
 		// TCGdex can lack the Pokédex number on some prints, as in a new set.
@@ -102,6 +135,8 @@ export class CardEquivalenceService {
 		return {
 			status: "found",
 			name: gameName(card),
+			category: card.category,
+			basicEnergy: !!basicEnergy(card),
 			versions: [...english.values(), ...japanese],
 			complete: !!species,
 		};
