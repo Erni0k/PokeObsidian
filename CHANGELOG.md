@@ -2,7 +2,7 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokeObsidian/releases).
 
-## [Unreleased]
+## [1.4.1] — 2026-12-25
 
 ### Changed
 - Old prices in tables have a solid underline instead of a dotted one, which not every device can draw.
