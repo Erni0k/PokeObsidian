@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import type { AggregatedCard } from "./CollectionService";
 import { resolveVariant, variantOptions } from "../variants";
+import { englishVariant } from "../variantNames";
 
 const FILE = "set-completion.json";
 /** Parallel card fetches while loading a set's variants. */
@@ -111,6 +112,10 @@ export class SetCompletionService {
 			const path = `${this.dir}/${FILE}`;
 			if (await adapter.exists(path)) {
 				this.store = JSON.parse(await adapter.read(path)) as Store;
+				// Sets saved with translated variants have wrong prices: load them again.
+				for (const [key, set] of Object.entries(this.store)) {
+					if (hasTranslatedVariants(set)) delete this.store[key];
+				}
 			}
 		} catch (err) {
 			console.error(`[pokemon-collection] failed reading ${FILE}`, err);
@@ -336,6 +341,10 @@ export class SetCompletionService {
 			console.error(`[pokemon-collection] failed writing ${FILE}`, err);
 		}
 	}
+}
+
+function hasTranslatedVariants(set: SetSnapshot): boolean {
+	return set.cards.some((c) => c.variants.some((v) => englishVariant(v.value) !== v.value));
 }
 
 function emptyPart(): CompletionPart {

@@ -3,6 +3,7 @@ import type { CardKey, CollectionEntry, Variant } from "../types";
 import { cardmarketUrl } from "../cardmarket";
 import { currencyFromText, formatMoney, parseMoney } from "../currency";
 import { rowIdentity } from "../rows";
+import { englishVariant } from "../variantNames";
 import {
 	conditionRank,
 	DEFAULT_CONDITION,
@@ -151,7 +152,7 @@ export class MarkdownParser {
 			grade = parts.pop() as string;
 			condition = parts.pop() as string;
 		}
-		return { id, variant: parts.join(":") || "normal", condition, grade };
+		return { id, variant: englishVariant(parts.join(":")) || "normal", condition, grade };
 	}
 
 	/** "€12.00" / "$12.00": the row's currency, else the price source's. */
@@ -239,7 +240,7 @@ export class MarkdownParser {
 
 		// Identity: hidden key comment in the Card cell, else a legacy ID column,
 		// else fall back to the cache by natural key, else a natural key.
-		const variantCol = get("variant").trim() || "normal";
+		const variantCol = englishVariant(get("variant").trim()) || "normal";
 		let id = "";
 		let variant = variantCol;
 		let keyCond: string | undefined;
@@ -317,10 +318,8 @@ export class MarkdownParser {
 		const nName = name.trim().toLowerCase();
 		const nSet = setName.trim().toLowerCase();
 		for (const meta of Object.values(this.plugin.cache.getAllMeta())) {
-			if (
-				meta.name?.toLowerCase() === nName &&
-				meta.setName?.toLowerCase() === nSet
-			) {
+			const texts = [meta, ...Object.values(meta.local ?? {})];
+			if (texts.some((t) => t.name?.toLowerCase() === nName && t.setName?.toLowerCase() === nSet)) {
 				return meta.id;
 			}
 		}
@@ -430,7 +429,7 @@ export class MarkdownParser {
 	 * or our own row parser.
 	 */
 	private imageCell(e: CollectionEntry): string {
-		const base = this.plugin.cache.getMeta(this.printingKey(e))?.image;
+		const base = this.plugin.cache.getImage(this.printingKey(e), e.language);
 		const url = this.plugin.api.imageUrl(base, "low");
 		if (!url) return "";
 		const width = Math.min(this.plugin.settings.imageSize, MAX_TABLE_IMG_WIDTH);

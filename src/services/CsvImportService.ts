@@ -5,6 +5,7 @@ import { currencyFromText, parseMoney } from "../currency";
 import { cardmarketUrl, slug } from "../cardmarket";
 import { normalizeCondition, normalizeGrade, parseCondition } from "../condition";
 import { baseType, defaultVariantForCard, resolveVariant, variantOptions } from "../variants";
+import { englishVariant } from "../variantNames";
 import { sameNumber } from "./ApiService";
 import { buildEntryFromCard } from "../ui/buildEntry";
 import { langLabel } from "../language";
@@ -304,7 +305,7 @@ export function readRow(
 
 	// Condition, and a printing hidden in TCGplayer condition text.
 	const cond = splitConditionText(get("condition"));
-	let variantText = get("variant");
+	let variantText = englishVariant(get("variant"));
 	if (!exact) {
 		const flags: string[] = [];
 		if (yes(get("firstEd"))) flags.push("1st edition");

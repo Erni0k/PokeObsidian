@@ -12,6 +12,7 @@ import {
 	isLatinName,
 } from "../cardmarket";
 import type { SetIndexEntry } from "./SetIndexService";
+import { englishDetail } from "../variantNames";
 
 const BASE_URL = "https://api.tcgdex.net/v2";
 
@@ -145,7 +146,8 @@ export class ApiService {
 	): Promise<TcgdexCardFull | null> {
 		const path = `/cards/${encodeURIComponent(id)}`;
 		const card = await this.get<TcgdexCardFull>(path, lang, { force: opts.force });
-		return card && card.id === id ? card : null;
+		if (!card || card.id !== id) return null;
+		return { ...card, variants_detailed: card.variants_detailed?.filter((d) => d?.type).map(englishDetail) };
 	}
 
 	/**

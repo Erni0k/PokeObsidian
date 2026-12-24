@@ -93,6 +93,8 @@ export interface CachedCardMeta {
 	rarity?: string;
 	/** Base image URL (without quality/extension suffix). */
 	image?: string;
+	/** Name, set and image by TCGdex language, for each language the card was fetched in. */
+	local?: Record<string, LocalCardMeta>;
 	/** Set symbol icon URL (without extension). */
 	setIcon?: string;
 	/** Canonical card URL on tcgdex.dev / dashboards. */
@@ -110,6 +112,9 @@ export interface CachedCardMeta {
 	/** ISO timestamp when first cached. */
 	dateAdded?: string;
 }
+
+/** What differs between the languages of a card. */
+export type LocalCardMeta = Pick<CachedCardMeta, "name" | "setName" | "image">;
 
 /** A single portfolio-value snapshot appended on "update all prices". */
 export interface ValueSnapshot {

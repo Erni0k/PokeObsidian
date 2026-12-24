@@ -219,7 +219,7 @@ export class CollectionService {
 						rarity: meta?.rarity ?? "Unknown",
 						list,
 						dateAdded: meta?.dateAdded,
-						image: meta?.image,
+						image: this.plugin.cache.getImage(printingKey, e.language),
 						notePaths: [file.path],
 					});
 				}
@@ -234,7 +234,8 @@ export class CollectionService {
 		const byRow = new Map<string, TradeCandidate>();
 		for (const { file, entries } of await this.scanNotes(["collection"])) {
 			for (const e of entries) {
-				const meta = this.plugin.cache.getMeta(this.plugin.markdown.printingKey(e));
+				const printingKey = this.plugin.markdown.printingKey(e);
+				const meta = this.plugin.cache.getMeta(printingKey);
 				const { value: unit, currency } = this.priceOf(e, meta);
 				const c = byRow.get(rowIdentity(e));
 				if (c) {
@@ -252,7 +253,7 @@ export class CollectionService {
 						unitPrice: unit,
 						currency,
 						value: 0,
-						image: meta?.image,
+						image: this.plugin.cache.getImage(printingKey, e.language),
 						notePaths: [file.path],
 					});
 				}
