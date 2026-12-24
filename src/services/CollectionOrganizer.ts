@@ -195,7 +195,7 @@ export class CollectionOrganizer {
 
 		try {
 			await writer.modifyOrCreate(to, (c) => {
-				if (!collection.isCollectionNote(c)) throw new Error("it is a wishlist or trade list, or its properties can't be read");
+				collection.requireCollectionNote(c);
 				return this.withTable(c, (entries) =>
 					md.autoSort(
 						moving.reduce(

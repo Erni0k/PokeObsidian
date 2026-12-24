@@ -131,6 +131,13 @@ export class CollectionService {
 		}
 	}
 
+	/** Throws, with the reason, if `content` is not a note of cards you own. */
+	requireCollectionNote(content: string): void {
+		if (!this.isCollectionNote(content)) {
+			throw new Error("it is not a collection note, check \"pokemon-list\" in its properties");
+		}
+	}
+
 	/** Files that actually contain a collection section. */
 	async getCollectionFiles(): Promise<TFile[]> {
 		const files: TFile[] = [];

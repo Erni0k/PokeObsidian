@@ -118,6 +118,7 @@ The **Where new cards go** setting decides which note new cards are added to. It
 With every option except *Open note*:
 
 - You don't need to have a note open. If the open note is a [wishlist or trade list](lists.md), the card is added to that list instead.
+- Cards are never sorted into a wishlist or trade list that isn't open. If a card belongs in a note that is one, it is not added and a message tells you why.
 - Notes and folders are created inside the *Collection folder* when they don't exist yet. Characters that file names can't contain are left out.
 - Different spellings and translations of a rarity share one note: *Rare Holo*, *Holo Rare* and the German *Holografisch Selten* all go to *Holo Rare*. Set names are used as they appear in the table, so the same set in another language gets its own note.
 - *Unsorted* takes the place of a missing rarity or set. Manual cards have no rarity, so sorting by rarity puts them in *Unsorted*.

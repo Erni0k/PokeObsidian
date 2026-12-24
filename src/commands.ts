@@ -1,7 +1,7 @@
 import { Editor, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "./main";
 import type { CardAdd, CardKey, CollectionEntry } from "./types";
-import { CardSearchModal } from "./ui/CardSearchModal";
+import { CardSearchModal, CardWriter } from "./ui/CardSearchModal";
 import { SortModal } from "./ui/SortModal";
 import { AddByLinkModal } from "./ui/AddByLinkModal";
 import { ManualAddModal } from "./ui/ManualAddModal";
@@ -20,7 +20,7 @@ import { toCsv } from "./csv";
 import { formatMoney } from "./currency";
 import { cardNotePath, layoutTemplate } from "./cardLayout";
 import { ensureFolder, safeNoteName } from "./notes";
-import { setEditorValue } from "./services/NoteWriter";
+import { InsertOptions, setEditorValue } from "./services/NoteWriter";
 import { addedMessage } from "./ui/addedMessage";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
 import { OrganizeModal } from "./ui/OrganizeModal";
@@ -30,6 +30,14 @@ function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd):
 	const cards = byNote.get(path);
 	if (cards) cards.push(card);
 	else byNote.set(path, [card]);
+}
+
+/** Adds cards to notes; resolves to the ones that were written. */
+type CardAdder = (cards: CardAdd[]) => Promise<CardAdd[]>;
+
+/** Adds one card at a time, for the search window. */
+function oneCard(add: CardAdder): CardWriter {
+	return async (entry, qty) => (await add([{ entry, qty }])).length > 0;
 }
 
 /** Registers all plugin commands and holds their implementations. */
@@ -490,18 +498,14 @@ export class CommandController {
 	private addCard(): void {
 		const add = this.cardAdder();
 		if (!add) return;
-		new CardSearchModal(this.plugin, (entry, qty) => void add([{ entry, qty }])).open();
+		new CardSearchModal(this.plugin, oneCard(add)).open();
 	}
 
 	private addCardFromLink(): void {
 		const add = this.cardAdder();
 		if (!add) return;
 		new AddByLinkModal(this.plugin, (query: CardSearchQuery) => {
-			new CardSearchModal(
-				this.plugin,
-				(entry, qty) => void add([{ entry, qty }]),
-				query
-			).open();
+			new CardSearchModal(this.plugin, oneCard(add), query).open();
 		}).open();
 	}
 
@@ -521,7 +525,7 @@ export class CommandController {
 	 * cards go" layout (an open wishlist or trade list still gets them all).
 	 * Null, after a notice, if a note has to be open and none is.
 	 */
-	private cardAdder(): ((cards: CardAdd[]) => Promise<CardAdd[]>) | null {
+	private cardAdder(): CardAdder | null {
 		const { app, cache, collection, markdown, settings } = this.plugin;
 		const active = app.workspace.getActiveFile();
 		const note = active?.extension === "md" ? active : null;
@@ -534,22 +538,26 @@ export class CommandController {
 			return null;
 		}
 		return (cards) =>
-			this.addCards(cards, (entry) =>
-				cardNotePath(settings.collectionFolder, template, {
-					setName: entry.setName,
-					rarity: cache.getMeta(markdown.printingKey(entry))?.rarity,
-				})
+			this.addCards(
+				cards,
+				(entry) =>
+					cardNotePath(settings.collectionFolder, template, {
+						setName: entry.setName,
+						rarity: cache.getMeta(markdown.printingKey(entry))?.rarity,
+					}),
+				{ ownedOnly: true }
 			);
 	}
 
 	/** Add cards to their notes and say where they went. Returns the cards that were written. */
 	private async addCards(
 		cards: CardAdd[],
-		pathFor: (entry: CollectionEntry) => string
+		pathFor: (entry: CollectionEntry) => string,
+		options?: InsertOptions
 	): Promise<CardAdd[]> {
 		const byNote = new Map<string, CardAdd[]>();
 		for (const card of cards) addToNote(byNote, pathFor(card.entry), card);
-		const written = await this.plugin.writer.insertByNote(byNote);
+		const written = await this.plugin.writer.insertByNote(byNote, options);
 		if (written.cards.length) {
 			new Notice(
 				addedMessage(written.cards, written.paths),

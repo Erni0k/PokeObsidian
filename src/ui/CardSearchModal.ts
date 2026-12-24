@@ -11,6 +11,8 @@ import { ManualAddModal } from "./ManualAddModal";
 import { SetSuggest } from "./SetSuggest";
 
 export type AddCardCallback = (entry: CollectionEntry, addQty: number) => void;
+/** Adds a card; resolves to whether it was written to a note. */
+export type CardWriter = (entry: CollectionEntry, addQty: number) => Promise<boolean>;
 
 /** A parsed "set code + number" query. */
 interface DirectQuery {
@@ -32,7 +34,7 @@ interface DirectQuery {
  */
 export class CardSearchModal extends Modal {
 	private plugin: PokemonCollectionPlugin;
-	private onConfirm: AddCardCallback;
+	private onConfirm: CardWriter;
 
 	private nameValue = "";
 	private numberValue = "";
@@ -59,7 +61,7 @@ export class CardSearchModal extends Modal {
 
 	constructor(
 		plugin: PokemonCollectionPlugin,
-		onConfirm: AddCardCallback,
+		onConfirm: CardWriter,
 		initial?: CardSearchQuery
 	) {
 		super(plugin.app);
@@ -431,33 +433,45 @@ export class CardSearchModal extends Modal {
 	}
 
 	/**
-	 * A card was confirmed: hand it to the caller, then reset for the next one
-	 * instead of closing (continuous mode).
+	 * A card was confirmed: reset for the next one instead of closing
+	 * (continuous mode), hand the card to the caller and show how it went.
 	 */
-	private onAdded(entry: CollectionEntry, addQty: number): void {
-		this.onConfirm(entry, addQty);
-		this.addedCount += addQty;
-		this.addedNames.push(entry.name);
-		this.renderCounter();
-
+	private async onAdded(entry: CollectionEntry, addQty: number): Promise<void> {
 		// Cancel any pending/in-flight search and clear the query fields.
 		if (this.searchTimer) window.clearTimeout(this.searchTimer);
 		this.searchTimer = null;
-		this.searchSeq++;
+		const seq = ++this.searchSeq;
 		this.nameValue = "";
 		this.numberValue = "";
 		this.nameInput?.setValue("");
 		this.numberInput?.setValue("");
-
-		const set = this.pickedSetId ? this.setValue : "";
-		this.setHint(
-			set
-				? `Added ${entry.name}. Next card — type a number in ${set}, or a set code + number.`
-				: `Added ${entry.name}. Search for the next card.`
-		);
 		// Refocus after the variant modal has finished closing.
 		const target = this.lastQueryInput ?? this.nameInput?.inputEl;
 		window.setTimeout(() => target?.focus(), 50);
+
+		// Replaces the results, so a slow write doesn't invite a second click.
+		this.setHint(`Adding ${entry.name}…`);
+		const added = await this.onConfirm(entry, addQty);
+		if (added) {
+			this.addedCount += addQty;
+			this.addedNames.push(entry.name);
+			this.renderCounter();
+		}
+		// Results of a search started in the meantime stay.
+		if (seq === this.searchSeq) this.showOutcome(entry.name, added);
+	}
+
+	private showOutcome(name: string, added: boolean): void {
+		if (!added) {
+			this.setHint(`Could not add ${name}. The message says why. Fix that, then add the card again.`, true);
+			return;
+		}
+		const set = this.pickedSetId ? this.setValue : "";
+		this.setHint(
+			set
+				? `Added ${name}. Next card — type a number in ${set}, or a set code + number.`
+				: `Added ${name}. Search for the next card.`
+		);
 	}
 
 	private renderCounter(): void {
@@ -478,7 +492,7 @@ export class CardSearchModal extends Modal {
 	private addManually(): void {
 		new ManualAddModal(
 			this.plugin,
-			(entry, addQty) => this.onAdded(entry, addQty),
+			(entry, addQty) => void this.onAdded(entry, addQty),
 			{
 				name: this.nameValue,
 				number: this.numberValue,
@@ -500,7 +514,7 @@ export class CardSearchModal extends Modal {
 			new VariantSelectorModal(
 				this.plugin,
 				full,
-				(entry, addQty) => this.onAdded(entry, addQty),
+				(entry, addQty) => void this.onAdded(entry, addQty),
 				this.lang
 			).open();
 		} catch (err) {

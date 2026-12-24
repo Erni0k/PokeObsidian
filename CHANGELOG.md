@@ -14,6 +14,7 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 
 ### Fixed
 - Rows typed into the table by hand, for cards the plugin has no TCGdex id for, no longer lose their quantity and other details when the plugin rewrites the table.
+- The **Add card** window no longer counts a card as added when it could not be written to the note.
 - **Update current note prices** and **Update selected card price** no longer undo changes made to the note while the prices were loading.
 
 ## [1.1.2] — 2026-11-25

@@ -10,6 +10,11 @@ export function setEditorValue(editor: Editor, value: string): void {
 	editor.setCursor(Math.min(cursor.line, editor.lineCount() - 1), cursor.ch);
 }
 
+export interface InsertOptions {
+	/** Refuse to write to a wishlist or trade list. */
+	ownedOnly?: boolean;
+}
+
 /** Reads and writes notes. Call the modify methods inside {@link enqueue}, so writes never interleave. */
 export class NoteWriter {
 	private plugin: PokemonCollectionPlugin;
@@ -62,44 +67,53 @@ export class NoteWriter {
 		}
 	}
 
-	/** Like {@link modify}, for the note at `path`; created if missing. */
-	async modifyOrCreate(path: string, fn: (content: string) => string): Promise<void> {
+	/** Like {@link modify}, for the note at `path`; created if missing. Returns the note's path as it is in the vault. */
+	async modifyOrCreate(path: string, fn: (content: string) => string): Promise<string> {
 		const { vault } = this.plugin.app;
 		const note = findNote(vault, path);
-		if (note) await this.modify(note, fn);
-		else await createNote(vault, path, fn(""));
+		if (!note) return (await createNote(vault, path, fn(""))).path;
+		await this.modify(note, fn);
+		return note.path;
 	}
 
 	/** Insert cards into their notes. Returns the cards and notes that were written. */
 	async insertByNote(
-		byNote: Map<string, CardAdd[]>
+		byNote: Map<string, CardAdd[]>,
+		options: InsertOptions = {}
 	): Promise<{ cards: CardAdd[]; paths: string[] }> {
 		const written: { cards: CardAdd[]; paths: string[] } = { cards: [], paths: [] };
 		for (const [path, cards] of byNote) {
-			if (!(await this.insertCards(path, cards))) continue;
+			const note = await this.insertCards(path, cards, options);
+			if (note === null) continue;
 			written.cards.push(...cards);
-			written.paths.push(path);
+			if (!written.paths.includes(note)) written.paths.push(note);
 		}
 		return written;
 	}
 
 	/**
 	 * Insert cards into the note at `path` (created if missing) in a single
-	 * write. Returns whether it worked; a failure is reported in a notice.
+	 * write. Returns the note's path, or null after a notice if it failed.
 	 */
-	insertCards(path: string, cards: CardAdd[]): Promise<boolean> {
+	insertCards(
+		path: string,
+		cards: CardAdd[],
+		{ ownedOnly = false }: InsertOptions = {}
+	): Promise<string | null> {
 		return this.enqueue(async () => {
 			try {
-				await this.modifyOrCreate(path, (content) =>
-					cards.reduce((c, card) => this.withEntry(c, card.entry, card.qty), content)
-				);
-				return true;
+				return await this.modifyOrCreate(path, (content) => {
+					if (ownedOnly) this.plugin.collection.requireCollectionNote(content);
+					return cards.reduce((c, card) => this.withEntry(c, card.entry, card.qty), content);
+				});
 			} catch (err) {
 				console.error("[pokemon-collection] failed to insert cards", err);
+				const what = cards.length === 1 ? cards[0].entry.name : "cards";
 				new Notice(
-					`Could not add cards to ${path.replace(/\.md$/, "")}: ${err instanceof Error ? err.message : String(err)}`
+					`Could not add ${what} to ${path.replace(/\.md$/, "")}: ${err instanceof Error ? err.message : String(err)}`,
+					10000
 				);
-				return false;
+				return null;
 			}
 		});
 	}
