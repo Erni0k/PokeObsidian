@@ -62,6 +62,19 @@ export function isPocketId(id: string): boolean {
 	return /^[A-Z]/.test(id);
 }
 
+/** Languages with set and card ids of their own. Those ids start with a capital as well, but none is from TCG Pocket. */
+const OWN_SETS = new Set(["ja", "ko", "zh-cn", "zh-tw", "id", "th"]);
+
+/** Whether a language shares its set and card ids with English. */
+export function hasEnglishIds(lang: string): boolean {
+	return !OWN_SETS.has(lang);
+}
+
+/** `cards` in the language `lang` without those of TCG Pocket. */
+export function withoutPocket<T extends { id: string }>(cards: T[], lang: string): T[] {
+	return hasEnglishIds(lang) ? cards.filter((c) => !isPocketId(c.id)) : cards;
+}
+
 /** Compare collector numbers leniently ("062" == "62", "SWSH084" == "swsh84"). */
 export function sameNumber(localId: string | undefined, num: string): boolean {
 	if (!localId) return false;
@@ -537,11 +550,24 @@ export class ApiService {
 			.map((_, i) => `c${i}:cards(filters:$f${i}) @locale(lang:$lang){${GAME_FIELDS}}`)
 			.join(" ");
 		const variables = { lang, ...Object.fromEntries(filters.map((f, i) => [`f${i}`, f])) };
-		const body = JSON.stringify({ query: `query($lang:String!,${params}){${lists}}`, variables });
+		return this.graphql(`query($lang:String!,${params}){${lists}}`, variables, gameCardsIn);
+	}
+
+	/** Every illustrator with cards in a language, as TCGdex spells them; null when they are neither cached nor reachable. */
+	getIllustrators(lang: string): Promise<string[] | null> {
+		return this.get<string[]>("/illustrators", lang);
+	}
+
+	/**
+	 * Cached GraphQL query. `read` takes what to cache out of the response;
+	 * TCGdex answers 200 even when a query fails, so it returns null then.
+	 */
+	graphql<T>(query: string, variables: Record<string, unknown>, read: (json: unknown) => T | null): Promise<T | null> {
+		const body = JSON.stringify({ query, variables });
 		return this.request(
 			`graphql:${body}`,
 			{ url: `${BASE_URL}/graphql`, method: "POST", contentType: "application/json", body },
-			gameCardsIn
+			read
 		);
 	}
 

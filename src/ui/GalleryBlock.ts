@@ -1,7 +1,8 @@
 import { MarkdownRenderChild, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { AggregatedCard } from "../services/CollectionService";
-import type { SetCardSlots, SetSnapshot } from "../services/SetCompletionService";
+import type { SetSnapshot } from "../services/SetCompletionService";
+import { byNumber, CardSlots } from "../completion";
 import {
 	cardmarketSearchUrl,
 	cardmarketSingleUrl,
@@ -10,7 +11,9 @@ import {
 } from "../cardmarket";
 import { formatMoney, isStale, timeAgo } from "../currency";
 import { otherLanguage } from "../language";
+import { cardCaption, cardImage, copiesBadge } from "./cardTile";
 import { priceButton } from "./DashboardBlock";
+import { NoteChanges } from "./NoteChanges";
 
 export type GallerySource = "this" | "folder";
 export type GallerySort = "number" | "price" | "name";
@@ -55,9 +58,6 @@ function setOf(id: string): string {
 	return i > 0 ? id.slice(0, i) : id;
 }
 
-const byNumber = (a: string, b: string): number =>
-	a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
-
 export function sortCards(cards: AggregatedCard[], sort: GallerySort): AggregatedCard[] {
 	const out = cards.slice();
 	if (sort === "price") out.sort((a, b) => b.unitPrice - a.unitPrice || a.name.localeCompare(b.name));
@@ -74,7 +74,7 @@ export function sortCards(cards: AggregatedCard[], sort: GallerySort): Aggregate
 export interface Slot {
 	owned: AggregatedCard[];
 	/** The set's card for this slot (set mode only). */
-	setCard?: SetCardSlots;
+	setCard?: CardSlots;
 }
 
 /** Slots for a whole set in number order; owned matched by card id. */
@@ -102,7 +102,6 @@ export class GalleryBlock extends MarkdownRenderChild {
 	private opts: GalleryOptions;
 	private sourcePath: string;
 	private page = 0;
-	private rerenderTimer: number | null = null;
 	private unsubscribe: (() => void) | null = null;
 
 	constructor(
@@ -115,32 +114,12 @@ export class GalleryBlock extends MarkdownRenderChild {
 		this.plugin = plugin;
 		this.opts = parseGalleryOptions(source);
 		this.sourcePath = sourcePath;
-	}
-
-	onload(): void {
-		this.registerEvent(
-			this.plugin.app.metadataCache.on("changed", (file) => {
-				if (this.inScope(file)) this.scheduleRerender();
-			})
-		);
+		const inScope = this.opts.source === "this" ? (file: TFile): boolean => file.path === sourcePath : undefined;
+		this.addChild(new NoteChanges(plugin, () => void this.render(), inScope));
 	}
 
 	onunload(): void {
 		this.unsubscribe?.();
-		if (this.rerenderTimer !== null) window.clearTimeout(this.rerenderTimer);
-	}
-
-	private inScope(file: TFile): boolean {
-		if (this.opts.source === "this") return file.path === this.sourcePath;
-		return this.plugin.collection.getCandidateFiles().some((f) => f.path === file.path);
-	}
-
-	private scheduleRerender(): void {
-		if (this.rerenderTimer !== null) window.clearTimeout(this.rerenderTimer);
-		this.rerenderTimer = window.setTimeout(() => {
-			this.rerenderTimer = null;
-			void this.render();
-		}, 800);
 	}
 
 	private get lang(): string {
@@ -311,7 +290,7 @@ export class GalleryBlock extends MarkdownRenderChild {
 	}
 
 	/** A tile for owned card(s): one card id, possibly several variants. */
-	private ownedTile(parent: HTMLElement, owned: AggregatedCard[], setCard?: SetCardSlots): void {
+	private ownedTile(parent: HTMLElement, owned: AggregatedCard[], setCard?: CardSlots): void {
 		const main = owned.slice().sort((a, b) => b.unitPrice - a.unitPrice)[0];
 		const meta = this.plugin.cache.getMeta(main.printingKey);
 		const url = meta?.cardmarketUrl ?? cardmarketUrl(main.setName, main.name);
@@ -319,17 +298,11 @@ export class GalleryBlock extends MarkdownRenderChild {
 
 		const tile = parent.createDiv({ cls: "pokemon-gallery-tile" });
 		const link = this.imageLink(tile, main.image ?? setCard?.image, main.name, url);
-		if (qty > 1) link.createSpan({ cls: "pokemon-gallery-qty", text: `×${qty}` });
+		copiesBadge(link, qty);
 
-		const cap = tile.createDiv({ cls: "pokemon-gallery-caption" });
-		cap.createDiv({ cls: "pokemon-gallery-name", text: main.name, attr: { title: main.name } });
 		const variants = owned.map((c) => this.variantLabel(c)).join(", ");
 		const num = main.number || setCard?.localId;
-		cap.createDiv({
-			cls: "pokemon-gallery-meta",
-			text: [num && `#${num}`, variants].filter(Boolean).join(" · "),
-			attr: { title: variants },
-		});
+		const cap = cardCaption(tile, main.name, [num && `#${num}`, variants].filter(Boolean).join(" · "), variants);
 		const price = cap.createDiv({
 			cls: "pokemon-gallery-price",
 			text: main.unitPrice ? formatMoney(main.unitPrice, main.currency) : "—",
@@ -344,7 +317,7 @@ export class GalleryBlock extends MarkdownRenderChild {
 	}
 
 	/** Greyed slot for a card of the set you don't own. */
-	private missingTile(parent: HTMLElement, card: SetCardSlots, snap?: SetSnapshot): void {
+	private missingTile(parent: HTMLElement, card: CardSlots, snap?: SetSnapshot): void {
 		const tile = parent.createDiv({ cls: "pokemon-gallery-tile is-missing" });
 		// English data: the exact single ("…/Smoliv-DRI021"); else a name search.
 		const num = /^\d+$/.test(card.localId) ? card.localId.padStart(3, "0") : card.localId.toUpperCase();
@@ -353,9 +326,7 @@ export class GalleryBlock extends MarkdownRenderChild {
 				? cardmarketSingleUrl(snap.name, card.name, snap.code ? `${snap.code}${num}` : undefined)
 				: cardmarketSearchUrl(card.name);
 		this.imageLink(tile, card.image, card.name, url);
-		const cap = tile.createDiv({ cls: "pokemon-gallery-caption" });
-		cap.createDiv({ cls: "pokemon-gallery-name", text: card.name, attr: { title: card.name } });
-		cap.createDiv({ cls: "pokemon-gallery-meta", text: `#${card.localId} · missing` });
+		cardCaption(tile, card.name, `#${card.localId} · missing`);
 	}
 
 	private variantLabel(c: AggregatedCard): string {
@@ -378,19 +349,7 @@ export class GalleryBlock extends MarkdownRenderChild {
 					attr: { target: "_blank", rel: "noopener", title: `${name} on Cardmarket` },
 				})
 			: tile.createDiv({ cls: "pokemon-gallery-img" });
-		const src = this.plugin.api.imageUrl(image, "low");
-		const placeholder = (): void => {
-			link.querySelector("img")?.remove();
-			link.createDiv({ cls: "pokemon-gallery-placeholder", text: name });
-		};
-		if (!src) {
-			placeholder();
-		} else {
-			const img = link.createEl("img", {
-				attr: { src, alt: name, loading: "lazy", decoding: "async" },
-			});
-			img.onerror = placeholder;
-		}
+		cardImage(this.plugin, link, image, name);
 		return link;
 	}
 }

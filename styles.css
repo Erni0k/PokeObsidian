@@ -597,6 +597,103 @@ a.pokemon-collection-top-name:hover {
 	}
 }
 
+/* ---- Pokémon and illustrator collections ------------------------------ */
+.pokemon-collect {
+	--pg-size: 120px;
+}
+
+.pokemon-collect .pokemon-set-toolbar {
+	flex-wrap: wrap;
+}
+
+.pokemon-collect-prices {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.pokemon-collect-prices progress {
+	flex: 1 1 4rem;
+	min-width: 0;
+}
+
+.pokemon-collect-list {
+	position: relative;
+}
+
+.pokemon-collect .pokemon-collect-set {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.6rem;
+	margin: 1.25rem 0 0.5rem;
+}
+
+.pokemon-collect-set .pokemon-set-meta {
+	font-weight: var(--font-normal);
+	font-variant-numeric: tabular-nums;
+}
+
+.pokemon-collect .pokemon-gallery-grid {
+	row-gap: 1rem;
+}
+
+.pokemon-collect .pokemon-gallery-name {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* Most of the names here are of missing cards, so they have to be readable. */
+.pokemon-collect .pokemon-gallery-tile.is-missing .pokemon-gallery-name {
+	color: var(--text-muted);
+}
+
+.pokemon-collect-end {
+	position: absolute;
+	bottom: 0;
+	width: 1px;
+	height: min(100%, 1500px);
+	pointer-events: none;
+}
+
+.pokemon-collect .pokemon-gallery-tile button.pokemon-gallery-img {
+	width: 100%;
+	height: auto;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.pokemon-collect .pokemon-gallery-tile button.pokemon-gallery-img:focus-visible {
+	box-shadow: 0 0 0 3px var(--background-modifier-border-focus);
+}
+
+.pokemon-collect-wish {
+	margin-top: auto;
+	padding-top: 0.35rem;
+}
+
+.pokemon-collect .pokemon-collect-wish button {
+	width: 100%;
+	height: auto;
+	padding: 0.25rem 0.4rem;
+	font-size: var(--font-ui-smaller);
+	white-space: normal;
+}
+
+.is-mobile .pokemon-collect-wish button {
+	min-height: 44px;
+}
+
+.pokemon-collect-wish button[aria-disabled="true"] {
+	opacity: 0.6;
+	cursor: default;
+}
+
 /* ---- Deck block ------------------------------------------------------- */
 .pokemon-deck-summary {
 	display: grid;

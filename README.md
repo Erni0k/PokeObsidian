@@ -25,6 +25,7 @@ Card data, images and prices come from the free, open [TCGdex API](https://tcgde
 - **Market prices.** Cardmarket (EUR) or TCGplayer (USD), priced per variant and adjusted for condition. Graded slabs (PSA, CGC, BGS …) keep your own price.
 - **Locations.** An optional column for where you keep each card, e.g. `Binder 2, p. 5`. Decks and trade candidates show it too.
 - **Set completion.** Regular and master-set progress, the missing cards and the cost to complete.
+- **Pokémon and illustrator collections.** Every card of one Pokémon or one illustrator across all sets, owned and missing, with your progress and a button to add missing cards to a wishlist.
 - **Decks.** Paste a list from Pokémon TCG Live or PokemonCard.io to see which cards you own, counting reprints from other sets, and what the missing ones cost. The Decks view lists all your decks, edits them, reserves the cards of the ones you have built, adds missing cards to a wishlist and copies a deck for TCG Live.
 - **Dashboard, gallery and price history.** Collection value over time, most valuable cards, biggest movers, breakdowns by set, rarity and condition, a binder view and per-card price charts.
 - **Wishlist and trade lists.** Separate lists with their own totals, one-step moves into your collection, and a search for spare copies that keeps the cards your decks need.
@@ -68,6 +69,7 @@ The full walkthrough is in **[Getting started](docs/getting-started.md)**.
 | [Dashboard](docs/dashboard.md) | The `pokemon-dashboard` block: statistics and charts |
 | [Set completion](docs/set-completion.md) | The `pokemon-set` block: regular and master sets, missing cards, cost to complete |
 | [Gallery and binder](docs/gallery.md) | The `pokemon-gallery` block: card grid and 3×3 binder pages |
+| [Pokémon and illustrator collections](docs/collections.md) | The `pokemon-collect` block: every card of a Pokémon or an illustrator, owned and missing |
 | [Decks](docs/decks.md) | The `pokemon-deck` block and the Decks view: which cards of a deck you own, built decks, missing cards, copying to TCG Live |
 | [Wishlist and trade lists](docs/lists.md) | List types, moving cards, trade candidates |
 | [CSV import and export](docs/csv.md) | Export format, supported apps, column mapping |

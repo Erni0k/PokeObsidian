@@ -1,40 +1,20 @@
 import type PokemonCollectionPlugin from "../main";
-import type {
-	TcgdexCardBrief,
-	TcgdexCardFull,
-	TcgdexVariantDetailed,
-	TcgdexVariants,
-} from "../types";
+import type { TcgdexCardBrief, TcgdexCardFull } from "../types";
 import type { AggregatedCard } from "./CollectionService";
-import { resolveVariant, variantOptions } from "../variants";
+import {
+	CardSlots,
+	CompletionPart,
+	countCards,
+	countPrintings,
+	ownedSlots,
+	slotsOf,
+	withPrices,
+} from "../completion";
 import { englishVariant } from "../variantNames";
 
 const FILE = "set-completion.json";
 /** Parallel card fetches while loading a set's variants. */
 const CONCURRENCY = 6;
-
-/** One collectible printing slot of a card (a master-set slot). */
-export interface SlotVariant {
-	/** Stored variant value, same as in the table key (`id:variant`). */
-	value: string;
-	label: string;
-	/** Per-unit price at the time of the snapshot. */
-	price?: number;
-}
-
-/** A card of the set with every printing it has. */
-export interface SetCardSlots {
-	id: string;
-	localId: string;
-	name: string;
-	image?: string;
-	variants: SlotVariant[];
-	/** Printings without pricing, used to map owned variant text to slots. */
-	detailed?: TcgdexVariantDetailed[];
-	flags?: TcgdexVariants;
-	/** The card's details could not be loaded (variants are a guess). */
-	failed?: boolean;
-}
 
 /** Cached per-set variant data (expensive to build: one request per card). */
 export interface SetSnapshot {
@@ -48,27 +28,12 @@ export interface SetSnapshot {
 	currency: string;
 	/** ISO timestamp of the last full load. */
 	fetchedAt: string;
-	cards: SetCardSlots[];
+	cards: CardSlots[];
 }
 
 export interface LoadProgress {
 	done: number;
 	total: number;
-}
-
-export interface MissingItem {
-	card: SetCardSlots;
-	variant: SlotVariant;
-}
-
-export interface CompletionPart {
-	owned: number;
-	total: number;
-	missing: MissingItem[];
-	/** Σ price of the missing items that have a price. */
-	cost: number;
-	/** Missing items without a known price. */
-	unpriced: number;
 }
 
 export interface CompletionResult {
@@ -195,7 +160,7 @@ export class SetCompletionService {
 
 		const prev = this.getSnapshot(setId, lang);
 		const prevById = new Map(prev?.cards.map((c) => [c.id, c]) ?? []);
-		const out = new Array<SetCardSlots>(briefs.length);
+		const out = new Array<CardSlots>(briefs.length);
 		let done = 0;
 		progress({ done, total: briefs.length });
 
@@ -237,26 +202,12 @@ export class SetCompletionService {
 		return snapshot;
 	}
 
-	private slotsFor(brief: TcgdexCardBrief, card: TcgdexCardFull): SetCardSlots {
-		const variants = variantOptions(card).map((o) => ({
-			value: o.value,
-			label: o.label,
-			price: this.plugin.price.priceFor(card, o.value),
-		}));
-		return {
-			id: card.id,
-			localId: String(card.localId ?? brief.localId ?? ""),
-			name: card.name ?? brief.name,
-			image: card.image ?? brief.image,
-			variants,
-			detailed: card.variants_detailed
-				?.filter((d) => d?.type)
-				.map(({ type, subtype, stamp, size }) => ({ type, subtype, stamp, size })),
-			flags: card.variants,
-		};
+	private slotsFor(brief: TcgdexCardBrief, card: TcgdexCardFull): CardSlots {
+		const full = { ...card, localId: card.localId ?? brief.localId, name: card.name ?? brief.name, image: card.image ?? brief.image };
+		return withPrices(slotsOf(full), (variant) => this.plugin.price.priceFor(card, variant));
 	}
 
-	private guessSlots(brief: TcgdexCardBrief): SetCardSlots {
+	private guessSlots(brief: TcgdexCardBrief): CardSlots {
 		return {
 			id: brief.id,
 			localId: String(brief.localId ?? ""),
@@ -269,67 +220,21 @@ export class SetCompletionService {
 
 	/** Join a snapshot with the owned cards (keys `id:variant`). */
 	compute(snapshot: SetSnapshot, owned: AggregatedCard[]): CompletionResult {
-		const byId = new Map(snapshot.cards.map((c) => [c.id, c]));
-		/** card id → owned slot values (or custom variant text). */
-		const have = new Map<string, Set<string>>();
-		for (const o of owned) {
-			if (o.quantity <= 0) continue;
-			const card = byId.get(o.id);
-			if (!card) continue;
-			const value = this.slotValue(card, o.variant);
-			let s = have.get(o.id);
-			if (!s) have.set(o.id, (s = new Set()));
-			s.add(value);
-		}
-
-		const regular = emptyPart();
-		const master = emptyPart();
-		let failed = 0;
-
-		for (const card of snapshot.cards) {
-			if (card.failed) failed++;
-			const got = have.get(card.id);
-
-			for (const v of card.variants) {
-				master.total++;
-				if (got?.has(v.value)) master.owned++;
-				else addMissing(master, card, v);
-			}
-
-			if (!this.isRegular(card, snapshot.official)) continue;
-			regular.total++;
-			if (got?.size) {
-				regular.owned++;
-			} else {
-				addMissing(regular, card, cheapest(card.variants));
-			}
-		}
-
-		return { snapshot, regular, master, failed };
+		const { cards, official } = snapshot;
+		const have = ownedSlots(cards, owned);
+		return {
+			snapshot,
+			regular: countCards(cards.filter((c) => this.isRegular(c, official)), have),
+			master: countPrintings(cards, have),
+			failed: cards.filter((c) => c.failed).length,
+		};
 	}
 
 	/** Regular set = numbered cards up to the printed set size. */
-	private isRegular(card: SetCardSlots, official: number | undefined): boolean {
+	private isRegular(card: CardSlots, official: number | undefined): boolean {
 		if (!official) return true;
 		if (!/^\d+$/.test(card.localId)) return false;
 		return Number.parseInt(card.localId, 10) <= official;
-	}
-
-	/** Map an owned variant ("Reverse Holo", "reverse", "holo-…") to a slot value. */
-	private slotValue(card: SetCardSlots, variant: string): string {
-		const v = variant.trim();
-		const lc = v.toLowerCase();
-		const direct = card.variants.find(
-			(s) => s.value === lc || s.label.toLowerCase() === lc
-		);
-		if (direct) return direct.value;
-		const fake: TcgdexCardFull = {
-			id: card.id,
-			name: card.name,
-			variants: card.flags,
-			variants_detailed: card.detailed,
-		};
-		return resolveVariant(fake, v);
 	}
 
 	private async save(): Promise<void> {
@@ -345,24 +250,4 @@ export class SetCompletionService {
 
 function hasTranslatedVariants(set: SetSnapshot): boolean {
 	return set.cards.some((c) => c.variants.some((v) => englishVariant(v.value) !== v.value));
-}
-
-function emptyPart(): CompletionPart {
-	return { owned: 0, total: 0, missing: [], cost: 0, unpriced: 0 };
-}
-
-function addMissing(part: CompletionPart, card: SetCardSlots, v: SlotVariant): void {
-	part.missing.push({ card, variant: v });
-	if (typeof v.price === "number") part.cost += v.price;
-	else part.unpriced++;
-}
-
-/** The cheapest priced variant (cheapest way to fill a regular slot). */
-function cheapest(variants: SlotVariant[]): SlotVariant {
-	let best: SlotVariant | undefined;
-	for (const v of variants) {
-		if (typeof v.price !== "number") continue;
-		if (!best || (best.price as number) > v.price) best = v;
-	}
-	return best ?? variants[0];
 }

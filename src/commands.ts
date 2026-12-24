@@ -7,8 +7,9 @@ import { AddByLinkModal } from "./ui/AddByLinkModal";
 import { ManualAddModal } from "./ui/ManualAddModal";
 import { BulkAddModal } from "./ui/BulkAddModal";
 import { SetChoice, SetCompletionModal } from "./ui/SetCompletionModal";
+import { CollectModal } from "./ui/CollectModal";
 import { CreateListNoteModal, NotePickerModal } from "./ui/ListModals";
-import { cards } from "./ui/deckControls";
+import { cards, openNote } from "./ui/deckControls";
 import { TradeCandidatesModal } from "./ui/TradeCandidatesModal";
 import type { NoteEntries } from "./services/CollectionService";
 import { TradeCandidate, tradeRows } from "./trade";
@@ -18,7 +19,7 @@ import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
 import { toCsv } from "./csv";
 import { formatMoney } from "./currency";
 import { cardNotePath, layoutTemplate } from "./cardLayout";
-import { ensureFolder, safeNoteName } from "./notes";
+import { blockNote, ensureFolder, safeNoteName } from "./notes";
 import { rowIdentity, withoutRows } from "./rows";
 import { InsertOptions, setEditorValue } from "./services/NoteWriter";
 import { addedMessage } from "./ui/addedMessage";
@@ -114,6 +115,12 @@ export class CommandController {
 			name: "Show set completion",
 			callback: () =>
 				new SetCompletionModal(plugin, (c) => void this.createSetNote(c)).open(),
+		});
+
+		plugin.addCommand({
+			id: "show-subject-collection",
+			name: "Show Pokémon or illustrator collection",
+			callback: () => new CollectModal(plugin, (file) => openNote(plugin.app, file)).open(),
 		});
 
 		plugin.addCommand({
@@ -267,29 +274,13 @@ export class CommandController {
 	}
 
 	/** Create (or open) a note with a ```pokemon-set block for a set. */
-	private async createSetNote(choice: SetChoice): Promise<void> {
-		const vault = this.plugin.app.vault;
-		const root = this.plugin.settings.collectionFolder.trim();
-		const folder = `${root ? `${root}/` : ""}Sets`;
-		const preferred = this.plugin.settings.preferredLanguage || "en";
-		const tag = [choice.code ?? choice.setId];
-		if (choice.lang !== preferred) tag.push(choice.lang.toUpperCase());
-		const safe = safeNoteName(`${choice.name} (${tag.join(", ")})`);
-		const path = `${folder}/${safe}.md`;
-
-		let file = vault.getAbstractFileByPath(path);
-		if (!(file instanceof TFile)) {
-			await ensureFolder(vault, folder);
-			const lines = [choice.code ?? choice.setId];
-			if (choice.lang !== preferred) lines.push(`lang: ${choice.lang}`);
-			const title = choice.code ? `${choice.name} (${choice.code})` : choice.name;
-			const fence = "```";
-			const content = `# ${title}\n\n${fence}pokemon-set\n${lines.join("\n")}\n${fence}\n`;
-			file = await vault.create(path, content);
-		}
-		if (file instanceof TFile) {
-			await this.plugin.app.workspace.getLeaf(true).openFile(file);
-		}
+	private async createSetNote({ name, code, setId, lang }: SetChoice): Promise<void> {
+		const { app, settings } = this.plugin;
+		const translated = lang !== (settings.preferredLanguage || "en");
+		const tag = [code ?? setId, ...(translated ? [lang.toUpperCase()] : [])];
+		const path = [settings.collectionFolder.trim(), "Sets", `${safeNoteName(`${name} (${tag.join(", ")})`)}.md`].filter(Boolean).join("/");
+		const lines = [code ?? setId, ...(translated ? [`lang: ${lang}`] : [])];
+		openNote(app, await blockNote(app.vault, path, code ? `${name} (${code})` : name, "pokemon-set", lines));
 	}
 
 	// --- Wishlist / trade lists ----------------------------------------------

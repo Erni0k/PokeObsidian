@@ -14,6 +14,7 @@ Welcome! These guides cover every feature of the plugin. If you are new, start w
 - [Dashboard](dashboard.md) — the `pokemon-dashboard` block.
 - [Set completion](set-completion.md) — the `pokemon-set` block.
 - [Gallery and binder](gallery.md) — the `pokemon-gallery` block.
+- [Pokémon and illustrator collections](collections.md) — the `pokemon-collect` block.
 - [Decks](decks.md) — the `pokemon-deck` block and the Decks view.
 - Card price chart — the `pokemon-card` block, described in [Prices → Price history](prices.md#price-history).
 

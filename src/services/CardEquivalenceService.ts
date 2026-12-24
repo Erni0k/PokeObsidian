@@ -2,7 +2,7 @@ import type PokemonCollectionPlugin from "../main";
 import type { TcgdexGameCard } from "../types";
 import { basicEnergy, compareCards, englishPrints, gameName } from "../gameText";
 import { langLabel } from "../language";
-import { GameCardFilter, isPocketId } from "./ApiService";
+import { GameCardFilter, withoutPocket } from "./ApiService";
 
 /** A print that can stand in for the card in a deck. */
 export interface CardVersion {
@@ -150,7 +150,6 @@ export class CardEquivalenceService {
 	/** Cards without those of TCG Pocket. */
 	private async cards(filters: GameCardFilter[], lang: CardVersion["lang"]): Promise<TcgdexGameCard[] | null> {
 		const cards = await this.plugin.api.getGameCards(filters, lang);
-		if (!cards || lang !== "en") return cards;
-		return cards.filter((c) => !isPocketId(c.id));
+		return cards && withoutPocket(cards, lang);
 	}
 }

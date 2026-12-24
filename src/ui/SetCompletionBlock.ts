@@ -1,13 +1,14 @@
-import { MarkdownRenderChild, TFile } from "obsidian";
+import { MarkdownRenderChild } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
+import { countedLanguages, inLanguages } from "../completion";
 import { formatMoney, isStale, timeAgo } from "../currency";
-import { langLabel } from "../language";
 import type {
-	CompletionPart,
 	CompletionResult,
 	LoadProgress,
 	SetSnapshot,
 } from "../services/SetCompletionService";
+import { parseLanguages, progressRow, toggle } from "./completionControls";
+import { NoteChanges } from "./NoteChanges";
 
 type Mode = "regular" | "master";
 
@@ -42,12 +43,7 @@ export function parseSetBlock(source: string): SetBlockConfig {
 		else if (key === "mode" && /^(regular|master)$/i.test(val)) {
 			cfg.mode = val.toLowerCase() as Mode;
 		} else if (key === "languages" || key === "owned") {
-			const list = val
-				.toLowerCase()
-				.split(/[\s,]+/)
-				.filter(Boolean);
-			if (list.some((l) => l === "any" || l === "all")) cfg.languages = "any";
-			else if (list.length) cfg.languages = list;
+			cfg.languages = parseLanguages(val) ?? cfg.languages;
 		}
 	}
 	return cfg;
@@ -66,7 +62,6 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 	private mode: Mode;
 	private setId: string | undefined;
 	private unsubscribe: (() => void) | null = null;
-	private rerenderTimer: number | null = null;
 
 	constructor(
 		plugin: PokemonCollectionPlugin,
@@ -78,32 +73,12 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		this.cfg = parseSetBlock(source);
 		this.lang = this.cfg.lang || plugin.settings.preferredLanguage || "en";
 		this.mode = this.cfg.mode ?? "regular";
-	}
-
-	onload(): void {
 		// Re-join ownership when a collection note changes (no network).
-		this.registerEvent(
-			this.plugin.app.metadataCache.on("changed", (file) => {
-				if (this.inScope(file)) this.scheduleRerender();
-			})
-		);
+		this.addChild(new NoteChanges(plugin, () => void this.render()));
 	}
 
 	onunload(): void {
 		this.unsubscribe?.();
-		if (this.rerenderTimer !== null) window.clearTimeout(this.rerenderTimer);
-	}
-
-	private inScope(file: TFile): boolean {
-		return this.plugin.collection.getCandidateFiles().some((f) => f.path === file.path);
-	}
-
-	private scheduleRerender(): void {
-		if (this.rerenderTimer !== null) window.clearTimeout(this.rerenderTimer);
-		this.rerenderTimer = window.setTimeout(() => {
-			this.rerenderTimer = null;
-			void this.render();
-		}, 800);
 	}
 
 	async render(): Promise<void> {
@@ -177,11 +152,8 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 	}
 
 	private async renderSnapshot(snapshot: SetSnapshot): Promise<void> {
-		const langs = this.ownedLanguages();
 		// Only cards you own: wishlist/trade lists don't fill slots.
-		const owned = (await this.plugin.collection.scan(["collection"])).filter(
-			(c) => !langs || langs.includes(langLabel(c.language, ""))
-		);
+		const owned = inLanguages(await this.plugin.collection.scan(["collection"]), this.ownedLanguages());
 		const result = this.plugin.setCompletion.compute(snapshot, owned);
 
 		const root = this.containerEl;
@@ -207,8 +179,8 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		});
 
 		const bars = head.createDiv({ cls: "pokemon-set-bars" });
-		this.progressRow(bars, "Regular", r.regular);
-		this.progressRow(bars, "Master", r.master);
+		progressRow(bars, "Regular", r.regular);
+		progressRow(bars, "Master", r.master);
 
 		if (r.failed) {
 			head.createDiv({
@@ -218,37 +190,16 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 		}
 	}
 
-	private progressRow(parent: HTMLElement, label: string, part: CompletionPart): void {
-		const row = parent.createDiv({ cls: "pokemon-set-bar-row" });
-		row.createSpan({ cls: "pokemon-set-bar-label", text: label });
-		const bar = row.createEl("progress");
-		bar.max = Math.max(part.total, 1);
-		bar.value = part.owned;
-		const pct = part.total ? (part.owned / part.total) * 100 : 0;
-		row.createSpan({
-			cls: "pokemon-set-bar-value",
-			text: `${part.owned}/${part.total} (${pct.toFixed(1)}%)`,
-		});
-	}
-
 	private renderList(body: HTMLElement, r: CompletionResult): void {
 		const part = this.mode === "master" ? r.master : r.regular;
 		const money = (n: number): string => formatMoney(n, r.snapshot.currency);
 
 		const bar = body.createDiv({ cls: "pokemon-set-toolbar" });
-		const toggle = bar.createDiv({ cls: "pokemon-set-toggle" });
-		for (const m of ["regular", "master"] as Mode[]) {
-			const btn = toggle.createEl("button", {
-				text: m === "regular" ? "Regular" : "Master",
-			});
-			if (m === this.mode) btn.addClass("mod-cta");
-			btn.onclick = () => {
-				if (this.mode === m) return;
-				this.mode = m;
-				body.empty();
-				this.renderList(body, r);
-			};
-		}
+		toggle<Mode>(bar, { regular: "Regular", master: "Master" }, this.mode, (mode) => {
+			this.mode = mode;
+			body.empty();
+			this.renderList(body, r);
+		});
 		const refresh = bar.createEl("button", { text: "Refresh prices" });
 		refresh.title =
 			"Reload every card of this set from TCGdex for current prices of the missing cards (slow). To re-price the cards in your notes, use \"Update prices\" on the dashboard.";
@@ -311,9 +262,7 @@ export class SetCompletionBlock extends MarkdownRenderChild {
 	 * block's language, since its variants and prices are.
 	 */
 	private ownedLanguages(): string[] | null {
-		const l = this.cfg.languages;
-		if (l === "any") return null;
-		return [...new Set((l ?? [this.lang]).map((s) => langLabel(s, "")))];
+		return countedLanguages(this.cfg.languages, this.lang);
 	}
 
 	private hint(root: HTMLElement, text: string): void {

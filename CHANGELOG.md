@@ -10,6 +10,8 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 - Tables can be sorted by location, in natural order (`p. 9` before `p. 10`).
 - Decks and **Find trade candidates** show where you keep the cards you own.
 - CSV exports have a `location` column, and the import reads it. Older files work as before.
+- **Pokémon and illustrator collections.** The `pokemon-collect` block shows every card of one Pokémon or one illustrator across all sets, with the cards you own and the ones you are missing. It counts each card once or every variant of it, like the set completion block, and can show all, missing or owned cards. Missing cards can be added to a wishlist, and their prices and the cost to complete are looked up when you click **Load prices**. → [Collections](docs/collections.md)
+- **Show Pokémon or illustrator collection** command. Suggests names as you type and creates a note in the `Collections` folder of your collection folder.
 
 ## [1.3.0] — 2026-12-24
 

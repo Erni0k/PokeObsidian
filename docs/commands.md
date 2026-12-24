@@ -35,6 +35,7 @@ All commands are available from the command palette (`Ctrl/Cmd + P`) under **Pok
 | **Open decks** | Open the Decks view: every deck, with an editor. Also in the ribbon. → [Decks view](decks.md#the-decks-view) |
 | **Create deck** | Create a note for a deck, with a pasted deck list if you have one. → [Decks](decks.md) |
 | **Show set completion** | Create or open a note tracking a set. → [Set completion](set-completion.md) |
+| **Show Pokémon or illustrator collection** | Create or open a note with every card of a Pokémon or an illustrator. → [Collections](collections.md) |
 
 ## Lists
 

@@ -48,6 +48,7 @@ src/
   commands.ts                 Command registration and implementations
   cardLayout.ts               "Where new cards go": layouts and the note a card belongs in
   cardmarket.ts               Cardmarket URL building, slugging and link parsing
+  completion.ts               Counts owned and missing cards and printings
   condition.ts                Conditions, grades and their parsing
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
@@ -64,6 +65,7 @@ src/
   rarity.ts                   Groups rarity spellings and translations
   rows.ts                     Which rows are the same card, taking rows out of a table
   setAndNumber.ts             Reads "DRI 062" in a search
+  subject.ts                  Names of Pokémon and illustrators, tiles of their collections
   trade.ts                    Spare copies that no deck needs
   variantNames.ts             English names for TCGdex's translated variants
   variants.ts                 Variant options, defaults and matching
@@ -76,6 +78,8 @@ src/
     CollectionService.ts      Folder scan, list types, aggregation and statistics
     SetIndexService.ts        Per-language set index (names, codes), new-set detection
     SetCompletionService.ts   Set snapshots and completion calculation
+    SubjectService.ts         Every card of a Pokémon or an illustrator, suggestions, collection notes
+    PriceLookup.ts            Looks up prices card by card, for the pokemon-collect block
     CsvImportService.ts       CSV formats, column mapping and row resolution
     NoteWriter.ts             Queued note writes, through the open editor or on disk
     buildEntry.ts             Shared "card → table row" logic
@@ -103,13 +107,21 @@ src/
     SetCompletionBlock.ts     pokemon-set block
     SetCompletionModal.ts     "Show set completion" dialog
     GalleryBlock.ts           pokemon-gallery block
+    CollectBlock.ts           pokemon-collect block
+    CollectModal.ts           "Show Pokémon or illustrator collection" dialog
+    completionControls.ts     Progress bars and toggles of the set and collection blocks
+    cardTile.ts               Image and caption of a card tile
+    drawInBatches.ts          Draws a long list bit by bit
+    NoteChanges.ts            Tells a block that a note with cards changed
+    addToWishlist.ts          "Add to wishlist"
     DeckBlock.ts              pokemon-deck block
     deckRenderer.ts           Draws a deck, for the block and the Decks view
     DecksView.ts              Decks view: the list or the editor
     DeckListPane.ts           Decks view: every deck
     DeckEditorPane.ts         Decks view: editor of one deck
     DeckCardSearch.ts         Card search of the deck editor
-    DeckDrawing.ts            Redraws decks when they change, shows errors
+    Drawing.ts                Draws something that loads, with "Retry" when it fails
+    DeckDrawing.ts            Redraws decks when they or your cards change
     deckControls.ts           "Built" checkbox, "Copy for TCG Live", "Add missing to wishlist"
     CreateDeckModal.ts        "Create deck" dialog
     CardHistory.ts            pokemon-card block and price history modal

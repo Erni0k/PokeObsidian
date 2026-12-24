@@ -22,10 +22,10 @@ The plugin works offline with cached data, and contacts these services when it n
 
 | Host | Used for | When |
 | --- | --- | --- |
-| `api.tcgdex.net` | Card, set and price data | Searching, adding cards, updating prices, loading sets, showing and editing decks, finding trade candidates when you have decks, organizing cards whose rarity isn't known yet |
+| `api.tcgdex.net` | Card, set and price data | Searching, adding cards, updating prices, loading sets, showing the cards of a Pokémon or an illustrator and suggesting their names, showing and editing decks, finding trade candidates when you have decks, organizing cards whose rarity isn't known yet |
 | `assets.tcgdex.net` | Card images and set symbols | When images are displayed |
 
-All requests are read-only. They contain only what is being looked up — a card id, a set id, a search term or a language — and are made through Obsidian's built-in network API.
+All requests are read-only. They contain only what is being looked up — a card id, a set id, a Pokédex number, an illustrator, a search term or a language — and are made through Obsidian's built-in network API.
 
 Links to **cardmarket.com** are written into your tables and opened only when you click them. The plugin does not contact Cardmarket or TCGplayer itself; their prices reach the plugin through TCGdex.
 

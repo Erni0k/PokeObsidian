@@ -10,6 +10,7 @@ import { PriceService } from "./services/PriceService";
 import { CollectionService } from "./services/CollectionService";
 import { SetIndexService } from "./services/SetIndexService";
 import { SetCompletionService } from "./services/SetCompletionService";
+import { SubjectService } from "./services/SubjectService";
 import { CsvImportService } from "./services/CsvImportService";
 import { NoteWriter } from "./services/NoteWriter";
 import { CollectionOrganizer } from "./services/CollectionOrganizer";
@@ -21,6 +22,7 @@ import { MarkdownParser } from "./parser/MarkdownParser";
 import { CommandController } from "./commands";
 import { DashboardBlock } from "./ui/DashboardBlock";
 import { SetCompletionBlock } from "./ui/SetCompletionBlock";
+import { CollectBlock } from "./ui/CollectBlock";
 import { CardHistoryBlock } from "./ui/CardHistory";
 import { GalleryBlock } from "./ui/GalleryBlock";
 import { DeckBlock } from "./ui/DeckBlock";
@@ -39,6 +41,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 	collection!: CollectionService;
 	setIndex!: SetIndexService;
 	setCompletion!: SetCompletionService;
+	subjects!: SubjectService;
 	csvImport!: CsvImportService;
 	markdown!: MarkdownParser;
 	writer!: NoteWriter;
@@ -72,6 +75,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 		await this.setIndex.load();
 		this.setCompletion = new SetCompletionService(this);
 		await this.setCompletion.load();
+		this.subjects = new SubjectService(this);
 		this.csvImport = new CsvImportService(this);
 
 		// Commands.
@@ -100,6 +104,13 @@ export default class PokemonCollectionPlugin extends Plugin {
 				await child.render();
 			}
 		);
+
+		// Every card of a Pokémon or an illustrator: ```pokemon-collect```.
+		this.registerMarkdownCodeBlockProcessor("pokemon-collect", async (source, el, ctx) => {
+			const child = new CollectBlock(this, el, source);
+			ctx.addChild(child);
+			await child.render();
+		});
 
 		// Price chart of one card: ```pokemon-card sv10-021:normal```.
 		this.registerMarkdownCodeBlockProcessor("pokemon-card", (source, el, ctx) => {

@@ -70,6 +70,12 @@ export function findNote(vault: Vault, path: string): TFile | null {
 	return found instanceof TFile ? found : null;
 }
 
+/** The note at `path`; created with a title and a `block` of `lines` when there is none. */
+export async function blockNote(vault: Vault, path: string, title: string, block: string, lines: string[]): Promise<TFile> {
+	const content = `# ${title}\n\n\`\`\`${block}\n${lines.join("\n")}\n\`\`\`\n`;
+	return findNote(vault, path) ?? (await createNote(vault, path, content));
+}
+
 /** Create a note, and its folders when missing. */
 export async function createNote(vault: Vault, path: string, content: string): Promise<TFile> {
 	const parts = normalizePath(path).split("/");
