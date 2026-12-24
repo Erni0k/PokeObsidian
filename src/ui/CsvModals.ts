@@ -164,7 +164,9 @@ export class CsvImportModal extends Modal {
 		for (const field of CSV_FIELDS) {
 			new Setting(details).setName(CSV_FIELD_LABELS[field]).addDropdown((dd) => {
 				dd.addOption("-1", "—");
-				this.table.headers.forEach((h, i) => dd.addOption(String(i), h || `(column ${i + 1})`));
+				this.table.headers.forEach((h, i) => {
+					dd.addOption(String(i), h || `(column ${i + 1})`);
+				});
 				dd.setValue(String(this.mapping[field])).onChange((v) => {
 					this.mapping[field] = Number.parseInt(v, 10);
 					// A different mapping invalidates the preview.
@@ -190,7 +192,9 @@ export class CsvImportModal extends Modal {
 				this.table,
 				this.mapping,
 				this.presetId,
-				(done, total) => button.setButtonText(`Checking ${done}/${total}…`)
+				(done, total) => {
+					button.setButtonText(`Checking ${done}/${total}…`);
+				}
 			);
 		} finally {
 			this.busy = false;

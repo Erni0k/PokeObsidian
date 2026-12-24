@@ -1,4 +1,4 @@
-import { App, Component, ItemView, WorkspaceLeaf } from "obsidian";
+import { App, Component, ItemView, WorkspaceLeaf, requireApiVersion } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { DeckPlace } from "../services/DeckLibrary";
 import { DeckEditorPane } from "./DeckEditorPane";
@@ -13,7 +13,13 @@ export async function openDecks({ workspace }: App): Promise<void> {
 		leaf = workspace.getLeaf("tab");
 		await leaf.setViewState({ type: DECKS_VIEW, active: true });
 	}
-	await workspace.revealLeaf(leaf);
+	if (requireApiVersion("1.7.2")) {
+		await workspace.revealLeaf(leaf);
+		return;
+	}
+	const root = leaf.getRoot();
+	[workspace.leftSplit, workspace.rightSplit].find((side) => side === root)?.expand();
+	workspace.setActiveLeaf(leaf, { focus: true });
 }
 
 /** Every deck with the cards you own and miss, or the editor of one of them. */

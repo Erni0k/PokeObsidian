@@ -721,7 +721,7 @@ a.pokemon-collection-top-name:hover {
 .pokemon-deck-cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-	column-gap: 1.5rem;
+	gap: 0 1.5rem;
 }
 
 .pokemon-deck-card {
@@ -975,7 +975,7 @@ a.pokemon-collection-top-name:hover {
 }
 
 td.pokemon-price-stale {
-	text-decoration: underline dotted;
+	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 
