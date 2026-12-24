@@ -696,6 +696,10 @@ a.pokemon-collection-top-name:hover {
 	font-variant-numeric: tabular-nums;
 }
 
+.pokemon-trade-table .pokemon-collection-result-meta {
+	overflow-wrap: anywhere;
+}
+
 @media (max-width: 480px) {
 	.pokemon-trade-table :is(th, td) {
 		padding-inline: 0.25rem;

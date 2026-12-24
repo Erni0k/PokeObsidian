@@ -2,7 +2,9 @@ import { Modal, Notice, Setting } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CollectionEntry } from "../types";
 import { cardmarketUrl, slug } from "../cardmarket";
+import { cleanLocation } from "../location";
 import type { AddCardCallback } from "./CardSearchModal";
+import { addLocationField } from "./locationField";
 import {
 	Condition,
 	CONDITION_LABELS,
@@ -36,6 +38,7 @@ export class ManualAddModal extends Modal {
 	private price: number | undefined;
 	private condition: Condition = DEFAULT_CONDITION;
 	private grade = "";
+	private location = "";
 
 	constructor(
 		plugin: PokemonCollectionPlugin,
@@ -84,6 +87,8 @@ export class ManualAddModal extends Modal {
 		this.textRow(contentEl, `Price (${this.plugin.price.currency})`, "", (v) => {
 			this.price = this.plugin.markdown.parsePrice(v);
 		});
+
+		addLocationField(contentEl, this.plugin, (v) => (this.location = v));
 
 		new Setting(contentEl)
 			.addButton((b) =>
@@ -152,6 +157,7 @@ export class ManualAddModal extends Modal {
 			quantity: this.quantity,
 			price: this.price,
 			currency: this.price !== undefined ? this.plugin.price.currency : undefined,
+			location: cleanLocation(this.location),
 			key,
 		};
 

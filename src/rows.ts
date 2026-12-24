@@ -18,14 +18,32 @@ export function rowId(e: CollectionEntry): string {
 	return JSON.stringify([e.key, e.language, e.setName, e.number]);
 }
 
-/** `entries` without the copies in `moved`; copies added to a row since then stay. */
+/**
+ * `entries` without the copies in `moved`; copies added to a row since then
+ * stay. If a card has several rows, those with the location of the moved one
+ * go first.
+ */
 export function withoutRows(entries: CollectionEntry[], moved: CollectionEntry[]): CollectionEntry[] {
-	const left = new Map<string, number>();
-	for (const e of moved) left.set(rowId(e), (left.get(rowId(e)) ?? 0) + e.quantity);
+	const rows = new Map<string, CollectionEntry[]>();
+	for (const e of moved) rows.set(rowId(e), []);
+	for (const e of entries) rows.get(rowId(e))?.push(e);
+
+	const left = new Map<CollectionEntry, number>();
+	for (const e of [...rows.values()].flat()) left.set(e, e.quantity);
+	for (const m of moved) {
+		const elsewhere = (e: CollectionEntry): number => Number(e.location !== m.location);
+		const same = [...(rows.get(rowId(m)) ?? [])].sort((a, b) => elsewhere(a) - elsewhere(b));
+		let copies = m.quantity;
+		for (const e of same) {
+			const before = left.get(e) ?? 0;
+			const taken = Math.min(copies, before);
+			left.set(e, before - taken);
+			copies -= taken;
+		}
+	}
 	return entries.flatMap((e) => {
-		const copies = left.get(rowId(e));
-		if (copies === undefined) return [e];
-		left.set(rowId(e), Math.max(0, copies - e.quantity));
-		return e.quantity > copies ? [{ ...e, quantity: e.quantity - copies }] : [];
+		const quantity = left.get(e);
+		if (quantity === undefined) return [e];
+		return quantity ? [{ ...e, quantity }] : [];
 	});
 }

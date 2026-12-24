@@ -11,7 +11,7 @@ import { CreateListNoteModal, NotePickerModal } from "./ui/ListModals";
 import { cards } from "./ui/deckControls";
 import { TradeCandidatesModal } from "./ui/TradeCandidatesModal";
 import type { NoteEntries } from "./services/CollectionService";
-import type { TradeCandidate } from "./trade";
+import { TradeCandidate, tradeRows } from "./trade";
 import { createListNote, withListNote } from "./ui/listNotes";
 import { CsvImportModal, ExportScopeModal, ImportOutcome, ImportPlan } from "./ui/CsvModals";
 import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
@@ -25,6 +25,7 @@ import { addedMessage } from "./ui/addedMessage";
 import { errorText } from "./errors";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
 import { OrganizeModal } from "./ui/OrganizeModal";
+import { SetLocationModal } from "./ui/SetLocationModal";
 import { CreateDeckModal } from "./ui/CreateDeckModal";
 import { openDecks } from "./ui/DecksView";
 
@@ -172,6 +173,14 @@ export class CommandController {
 		});
 
 		plugin.addCommand({
+			id: "set-location",
+			name: "Set location",
+			editorCallback: (editor, ctx) => {
+				if (ctx.file) this.setLocation(editor, ctx.file);
+			},
+		});
+
+		plugin.addCommand({
 			id: "organize-collection",
 			name: "Organize collection",
 			callback: () => new OrganizeModal(plugin).open(),
@@ -220,6 +229,20 @@ export class CommandController {
 				new Notice(`Could not sort the table: ${errorText(err)}`);
 			}
 		}).open();
+	}
+
+	// --- Location -----------------------------------------------------------
+
+	private setLocation(editor: Editor, file: TFile): void {
+		const { markdown: md } = this.plugin;
+		const content = editor.getValue();
+		if (!this.canRead(file, content)) return;
+		const entries = md.parseEntries(content);
+		if (!entries.length) {
+			new Notice("This note has no cards.");
+			return;
+		}
+		new SetLocationModal(this.plugin, file, entries, md.entryIndexAt(content, editor.getCursor().line)).open();
 	}
 
 	// --- Dashboard note -----------------------------------------------------
@@ -279,7 +302,7 @@ export class CommandController {
 			return;
 		}
 		if (!this.canRead(file, editor.getValue())) return;
-		const entry = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
+		const entry = this.cardAtCursor(editor);
 		if (!entry?.key) {
 			new Notice("Place the cursor on a card row in the wishlist table.");
 			return;
@@ -347,22 +370,9 @@ export class CommandController {
 			try {
 				await writer.modify(file, (content) => {
 					const before = md.parseEntries(content);
-					let entries = before.filter((e) => !needed.has(rowIdentity(e)));
-					removed = before.length - entries.length;
-					for (const c of spare) {
-						const id = rowIdentity(c.entry);
-						const price = c.unitPrice ? { price: c.unitPrice, currency: c.currency } : {};
-						const i = entries.findIndex((e) => rowIdentity(e) === id);
-						if (i >= 0) {
-							const row = { ...entries[i], quantity: c.surplus, ...price };
-							entries[i] = row;
-							// The surplus covers every row of the card, so one row has to hold it all.
-							entries = entries.filter(
-								(e) => e === row || rowIdentity(e) !== id || e.number !== row.number
-							);
-						} else entries.push({ ...c.entry, quantity: c.surplus, ...price });
-					}
-					return md.putEntries(content, md.autoSort(entries));
+					const kept = before.filter((e) => !needed.has(rowIdentity(e)));
+					removed = before.length - kept.length;
+					return md.putEntries(content, md.autoSort(tradeRows(kept, spare)));
 				});
 			} catch (err) {
 				console.error("[pokemon-collection] failed to write the trade note", err);
@@ -420,6 +430,7 @@ export class CommandController {
 					e.grade ?? "",
 					file.path,
 					e.price !== undefined ? e.currency ?? this.plugin.price.currency : "",
+					e.location ?? "",
 				]);
 			}
 		}
@@ -582,6 +593,13 @@ export class CommandController {
 		return written.cards;
 	}
 
+	/** The card on the table row under the cursor. */
+	private cardAtCursor(editor: Editor): CollectionEntry | undefined {
+		const { markdown: md } = this.plugin;
+		const content = editor.getValue();
+		return md.parseEntries(content)[md.entryIndexAt(content, editor.getCursor().line)];
+	}
+
 	/** Whether the cards of a note can be read; shows why if not. */
 	private canRead(file: TFile, content: string): boolean {
 		try {
@@ -598,7 +616,7 @@ export class CommandController {
 	private async updateSelectedCard(editor: Editor, file: TFile): Promise<void> {
 		const md = this.plugin.markdown;
 		if (!this.canRead(file, editor.getValue())) return;
-		const row = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
+		const row = this.cardAtCursor(editor);
 		if (!row) {
 			new Notice("Place the cursor on a card row in the collection table.");
 			return;

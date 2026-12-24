@@ -2,6 +2,7 @@ import type PokemonCollectionPlugin from "../main";
 import type { CardKey, CollectionEntry, Variant } from "../types";
 import { cardmarketUrl } from "../cardmarket";
 import { currencyFromText, formatMoney, parseMoney } from "../currency";
+import { cleanLocation, compareLocations, mergeLocations } from "../location";
 import { rowIdentity } from "../rows";
 import { englishVariant } from "../variantNames";
 import {
@@ -23,7 +24,8 @@ export type SortField =
 	| "condition"
 	| "grade"
 	| "quantity"
-	| "price";
+	| "price"
+	| "location";
 
 export type SortDirection = "asc" | "desc";
 
@@ -38,29 +40,23 @@ export const SORT_FIELD_LABELS: Record<SortField, string> = {
 	grade: "Grade",
 	quantity: "Quantity",
 	price: "Price",
+	location: "Location",
 };
 
 export const START_MARKER = "<!-- pokemon-collection:start -->";
 export const END_MARKER = "<!-- pokemon-collection:end -->";
 
 /**
- * The visible, user-facing columns. The row key (`id:variant:cond[:grade]`)
- * is NOT a column — it is carried in an invisible HTML comment inside the Card
- * cell (`<!--k:id:variant:cond-->`). An optional leading "Image" column may be added
- * based on settings. Parsing is header-driven, so tables with or without the
- * Image column (and legacy tables that still have an ID column) all round-trip.
+ * A visible column. The row key (`id:variant:cond[:grade]`) is NOT a column:
+ * it is carried in an invisible HTML comment inside the Card cell
+ * (`<!--k:id:variant:cond-->`). Parsing is header-driven, so tables with or
+ * without the optional columns (and legacy tables that still have an ID
+ * column) all round-trip.
  */
-export const BASE_COLUMNS = [
-	"Card",
-	"Set",
-	"Number",
-	"Variant",
-	"Cond",
-	"Grade",
-	"Lang",
-	"Qty",
-	"Price",
-] as const;
+interface Column {
+	header: string;
+	cell: (e: CollectionEntry) => string;
+}
 
 /** Max width (px) for in-table thumbnails, so rows stay compact. */
 const MAX_TABLE_IMG_WIDTH = 80;
@@ -76,6 +72,7 @@ type ColField =
 	| "grade"
 	| "quantity"
 	| "price"
+	| "location"
 	| "id"
 	| "image";
 
@@ -91,6 +88,7 @@ const HEADER_FIELD: Record<string, ColField> = {
 	grade: "grade",
 	qty: "quantity",
 	price: "price",
+	location: "location",
 	id: "id",
 };
 
@@ -288,6 +286,7 @@ export class MarkdownParser {
 			quantity,
 			price: this.parsePrice(get("price")),
 			currency: this.parsePrice(get("price")) !== undefined ? currencyFromText(get("price")) : undefined,
+			location: cleanLocation(get("location")),
 			key,
 		};
 	}
@@ -344,20 +343,15 @@ export class MarkdownParser {
 		return this.keyOf(this.naturalId(name, setName), variant, condition, grade);
 	}
 
-	/**
-	 * The entry for one table line of `content` (e.g. the row under the
-	 * cursor), parsed with its section's header. Null if it isn't a card row.
-	 */
-	entryAtLine(content: string, line: string): CollectionEntry | null {
+	/** Position in {@link parseEntries} of the card on line number `line` of `content`; -1 if there is none. */
+	entryIndexAt(content: string, line: number): number {
 		const section = this.findSection(content);
-		const row = line.trim();
-		if (!section || !row.startsWith("|")) return null;
-		const header = section.inner
-			.split(/\r?\n/)
-			.map((l) => l.trim())
-			.find((l) => l.startsWith("|") && this.isHeader(this.splitRow(l)));
-		if (!header || header === row) return null;
-		return this.parseRows(`${header}\n${row}`)[0] ?? null;
+		if (!section) return -1;
+		const first = content.slice(0, section.start + START_MARKER.length).split("\n").length - 1;
+		const rows = section.inner.split("\n");
+		const countTo = (end: number): number => this.parseRows(rows.slice(0, Math.max(0, end)).join("\n")).length;
+		const before = countTo(line - first);
+		return countTo(line - first + 1) > before ? before : -1;
 	}
 
 	/**
@@ -415,16 +409,26 @@ export class MarkdownParser {
 		return `${link}<!--k:${this.escape(e.key)}-->`;
 	}
 
-	/** Whether the optional leading Image column is enabled. */
-	private imageColumnEnabled(): boolean {
-		return this.plugin.settings.imageColumn;
-	}
-
-	/** Column headers, optionally prefixed with "Image". */
-	private columns(): string[] {
-		return this.imageColumnEnabled()
-			? ["Image", ...BASE_COLUMNS]
-			: [...BASE_COLUMNS];
+	/** The columns of a table for `entries`: "Image" depends on the setting, "Location" also on the rows. */
+	private columns(entries: CollectionEntry[]): Column[] {
+		const { imageColumn, locationColumn } = this.plugin.settings;
+		const columns: Column[] = [
+			{ header: "Card", cell: (e) => this.nameCell(e) },
+			{ header: "Set", cell: (e) => this.escape(e.setName) },
+			{ header: "Number", cell: (e) => this.escape(e.number) },
+			{ header: "Variant", cell: (e) => this.escape(String(e.variant)) },
+			{ header: "Cond", cell: (e) => this.escape(e.condition || DEFAULT_CONDITION) },
+			{ header: "Grade", cell: (e) => this.escape(e.grade ?? "") },
+			{ header: "Lang", cell: (e) => this.escape(e.language) },
+			{ header: "Qty", cell: (e) => String(e.quantity) },
+			{ header: "Price", cell: (e) => this.formatPrice(e.price, e.currency) },
+		];
+		if (imageColumn) columns.unshift({ header: "Image", cell: (e) => this.imageCell(e) });
+		// Turning the setting off must not delete locations.
+		if (locationColumn || entries.some((e) => e.location)) {
+			columns.push({ header: "Location", cell: (e) => this.escape(cleanLocation(e.location) ?? "") });
+		}
+		return columns;
 	}
 
 	/**
@@ -442,37 +446,21 @@ export class MarkdownParser {
 		return `<img src="${url}" width="${width}" alt="${alt}">`;
 	}
 
-	private renderRow(e: CollectionEntry): string {
-		const baseCells = [
-			this.nameCell(e),
-			this.escape(e.setName),
-			this.escape(e.number),
-			this.escape(String(e.variant)),
-			this.escape(e.condition || DEFAULT_CONDITION),
-			this.escape(e.grade ?? ""),
-			this.escape(e.language),
-			String(e.quantity),
-			this.formatPrice(e.price, e.currency),
-		];
-		const cells = this.imageColumnEnabled()
-			? [this.imageCell(e), ...baseCells]
-			: baseCells;
-		return `| ${cells.join(" | ")} |`;
-	}
-
 	/** Full section text (markers + table) for the given entries. */
 	renderSection(entries: CollectionEntry[]): string {
-		const cols = this.columns();
-		const header = `| ${cols.join(" | ")} |`;
-		const sep = `| ${cols.map(() => "---").join(" | ")} |`;
-		const rows = entries.map((e) => this.renderRow(e));
-		const table = [header, sep, ...rows].join("\n");
+		const columns = this.columns(entries);
+		const line = (cells: string[]): string => `| ${cells.join(" | ")} |`;
+		const table = [
+			line(columns.map((c) => c.header)),
+			line(columns.map(() => "---")),
+			...entries.map((e) => line(columns.map((c) => c.cell(e)))),
+		].join("\n");
 		return `${START_MARKER}\n${table}\n${END_MARKER}`;
 	}
 
 	// --- mutation helpers ---------------------------------------------------
 
-	/** Return a new array of entries sorted by `field` in `dir` order. */
+	/** Return a new array of entries sorted by `field` in `dir` order; rows without a location always come last. */
 	sortEntries(
 		entries: CollectionEntry[],
 		field: SortField,
@@ -480,6 +468,7 @@ export class MarkdownParser {
 	): CollectionEntry[] {
 		const factor = dir === "desc" ? -1 : 1;
 		const sorted = entries.slice().sort((a, b) => {
+			if (field === "location" && !a.location !== !b.location) return a.location ? -1 : 1;
 			let r: number;
 			switch (field) {
 				case "quantity":
@@ -500,6 +489,9 @@ export class MarkdownParser {
 						numeric: true,
 						sensitivity: "base",
 					});
+					break;
+				case "location":
+					r = compareLocations(a.location ?? "", b.location ?? "");
 					break;
 				default:
 					r = String(a[field] ?? "").localeCompare(String(b[field] ?? ""), undefined, {
@@ -522,7 +514,7 @@ export class MarkdownParser {
 	/**
 	 * Merge `entry` into the list: if the same row (by {@link rowIdentity} or
 	 * `isSame`) exists, add `addQty` to its quantity (and refresh its price if
-	 * provided); otherwise append. Returns a new array.
+	 * provided, and add its location); otherwise append. Returns a new array.
 	 */
 	upsert(
 		entries: CollectionEntry[],
@@ -532,7 +524,9 @@ export class MarkdownParser {
 			rowIdentity(e) === rowIdentity(entry)
 	): CollectionEntry[] {
 		const next = entries.slice();
-		const idx = next.findIndex(isSame);
+		// A card can have several rows; the one in the same place is the best match.
+		let idx = next.findIndex((e) => isSame(e) && e.location === entry.location);
+		if (idx < 0) idx = next.findIndex(isSame);
 		if (idx >= 0) {
 			const existing = next[idx];
 			next[idx] = {
@@ -540,6 +534,7 @@ export class MarkdownParser {
 				quantity: existing.quantity + addQty,
 				price: entry.price ?? existing.price,
 				currency: entry.price !== undefined ? entry.currency : existing.currency,
+				location: mergeLocations(existing.location, entry.location),
 			};
 		} else {
 			next.push({ ...entry, quantity: addQty });

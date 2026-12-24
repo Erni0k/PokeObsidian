@@ -1,6 +1,8 @@
 /** Which copies in a collection can be traded away without taking a card from a deck. */
 import { certainVersions, CopiesInDeck, LoadedDeck, ownedKey, versionKey } from "./deck";
 import type { CardVersion } from "./services/CardEquivalenceService";
+import { mergeLocations } from "./location";
+import { rowIdentity } from "./rows";
 import type { CollectionEntry } from "./types";
 
 /** A card you own, summed over the collection notes. */
@@ -54,6 +56,26 @@ export function tradeCandidates(
 			return { ...card, surplus, value: surplus * card.unitPrice, keptFor, mayFill: surplus ? mayFill : [] };
 		})
 		.sort((a, b) => Number(!a.surplus) - Number(!b.surplus) || b.value - a.value);
+}
+
+/** The `rows` of a trade note with the `spare` cards added, or brought up to date if they are listed. */
+export function tradeRows(rows: CollectionEntry[], spare: TradeCandidate[]): CollectionEntry[] {
+	let next = rows.slice();
+	for (const { entry, surplus, unitPrice, currency } of spare) {
+		const update = { quantity: surplus, ...(unitPrice ? { price: unitPrice, currency } : {}) };
+		const listed = next.filter((e) => rowIdentity(e) === rowIdentity(entry));
+		if (!listed.length) {
+			next.push({ ...entry, ...update });
+			continue;
+		}
+		// The surplus covers every row of the card, so one row has to hold it all.
+		const same = listed.filter((e) => e.number === listed[0].number);
+		const location = mergeLocations(...same.map((e) => e.location)) ?? entry.location;
+		next = next
+			.filter((e) => e === same[0] || !same.includes(e))
+			.map((e) => (e === same[0] ? { ...e, ...update, location } : e));
+	}
+	return next;
 }
 
 /**

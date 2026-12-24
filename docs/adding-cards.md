@@ -75,6 +75,7 @@ sv7 055 JA
 - **Condition** is one of `NM`, `LP`, `MP`, `HP`, `DMG` (default `NM`).
 - **Grade** is a grading company and number, e.g. `PSA10`, `CGC 9.5`, `BGS 9`.
 - **Language** is a TCGdex language code such as `JA`, `FR` or `ZH-TW` (default: your *Preferred language*). Set ids differ per language — Japanese `SV7` (*Stellar Miracle*) is not an English set — so mark non-English cards with their language. You can mix languages in one list.
+- **Location** is not part of a line. With *Location column in table* on, one [Location](#location) field applies to all cards in the list.
 
 If a set code isn't found in the line's language, the error tells you which language does have it (e.g. *it exists in JA (ステラミラクル): add JA to the line*), or suggests the zero-padded English id (`sv7` → `sv07`).
 
@@ -98,6 +99,11 @@ After you pick a card, the second window shows the card's set, number, rarity an
 | **Language** | The label written to the Lang column (e.g. `EN`, `JA`). |
 | **Quantity** | Defaults to the *Default quantity* setting. |
 | **Price** | Filled in per variant and condition from the price source; edit it freely. |
+| **Location** | Where you keep the card. Only shown with *Location column in table* on. |
+
+### Location
+
+With [*Location column in table*](settings.md#tables) on, the windows that add cards have a **Location** field, e.g. `Binder 2, p. 5`. It suggests the places already used in your collection. Separate several places with a semicolon (`Binder 2; Box 1`); suggestions then complete the last one. If the card already has a row, the new place is added to the ones it has. → [Locations](collection-table.md#locations)
 
 ### How duplicates are handled
 
@@ -132,7 +138,7 @@ Changing the setting affects new cards only. To move the cards you already have,
 The window first shows how many cards will move, from which note to which. Nothing changes until you click the **Move … cards** button.
 
 - Only collection notes inside the *Collection folder* are used. [Wishlists and trade lists](lists.md) are never touched, and if a card belongs in a note that is one, the card stays where it is.
-- Each row keeps its variant, condition, grade, language, quantity and price. If the same row is already in the other note, the quantities are added up and the price of the moved row is used. Copies in different languages keep their own rows.
+- Each row keeps its variant, condition, grade, language, quantity, price and location. If the same row is already in the other note, the quantities are added up, the price of the moved row is used and the locations of both are kept. Copies in different languages keep their own rows.
 - A rarity the plugin doesn't know yet is looked up on TCGdex in the language of the row. If that fails, the card goes to *Unsorted*; run the command again when you are online to sort it.
 - Emptied notes are kept, and so is all text outside the table.
 - Cards are saved in the new note before they are removed from the old one. If Obsidian closes halfway, some cards can end up in both notes, but none are lost. Delete the extra rows from the old note before you run the command again, or they will be counted twice.

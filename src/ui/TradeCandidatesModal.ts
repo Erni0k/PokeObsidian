@@ -122,6 +122,7 @@ export class TradeCandidatesModal extends Modal {
 			name.createDiv({ text: c.entry.name });
 			const note = (text: string): HTMLElement => name.createDiv({ cls: "pokemon-collection-result-meta", text });
 			note([c.entry.setName, c.entry.number, langLabel(c.entry.language, ""), c.entry.variant].filter(Boolean).join(" · "));
+			if (c.entry.location) note(`Location: ${c.entry.location}`);
 			const kept = c.owned - c.surplus;
 			if (c.keptFor.length === 1) note(`Keep ${kept} for ${c.keptFor[0].deck}`);
 			// Decks that aren't built share copies, so what they need can add up to more.

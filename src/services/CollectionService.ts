@@ -2,6 +2,7 @@ import { TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 import { propertiesOf } from "../notes";
+import { compareLocations, mergeLocations, placesIn, uniquePlaces } from "../location";
 import { rowIdentity } from "../rows";
 import type { LoadedDeck } from "../deck";
 import { OwnedCopies, TradeCandidate, tradeCandidates } from "../trade";
@@ -227,6 +228,13 @@ export class CollectionService {
 		return tradeCandidates(await this.ownedCopies(), decks, (a, b) => price(a) - price(b));
 	}
 
+	/** Every place your cards are kept in, for suggestions. */
+	async places(): Promise<string[]> {
+		const notes = await this.scanNotes(["collection"]);
+		const places = notes.flatMap((n) => n.entries).flatMap((e) => placesIn(e.location));
+		return uniquePlaces(places).sort(compareLocations);
+	}
+
 	private async ownedCopies(): Promise<OwnedCopies[]> {
 		const byRow = new Map<string, OwnedCopies>();
 		for (const { file, entries } of await this.scanNotes(["collection"])) {
@@ -237,6 +245,7 @@ export class CollectionService {
 				const c = byRow.get(rowIdentity(e));
 				if (c) {
 					c.owned += e.quantity;
+					c.entry = { ...c.entry, location: mergeLocations(c.entry.location, e.location) };
 					if (!c.unitPrice && unit) {
 						c.unitPrice = unit;
 						c.currency = currency;

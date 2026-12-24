@@ -16,6 +16,7 @@ const FIELD_BY_HEADER: Record<string, SortField> = {
 	grade: "grade",
 	qty: "quantity",
 	price: "price",
+	location: "location",
 };
 
 /** Fields that feel more natural descending on first click. */

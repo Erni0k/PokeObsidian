@@ -38,7 +38,7 @@ When you get a card from your wishlist:
 1. Open the wishlist note in Editing view and put the cursor on the card's row.
 2. Run **Move card to collection** and pick the collection note.
 
-The card is added to that note (merged into an existing row with the same card, variant, condition, grade and language) and removed from the wishlist.
+The card is added to that note (merged into an existing row with the same card, variant, condition, grade and language) and removed from the wishlist. If the row has a [location](collection-table.md#locations), it is kept, next to the location of the row it is merged into.
 
 ## Finding trade candidates
 
@@ -46,6 +46,8 @@ Run **Find trade candidates** to list every collection card you own **more than 
 
 - If you have no trade note, one named *Trade* is created.
 - If you have exactly one, it is used; with several, you pick one.
+
+If your cards have a [location](collection-table.md#locations), it is shown under each card and written to rows of the trade note that have none. A row that already has one keeps it, so change it there too when you move the cards.
 
 The trade note's quantity is set to the number of spare copies, so you can run the command again at any time to bring it up to date. A card you own more than once but whose copies are all needed by decks is taken off the trade note. Other rows stay as they are.
 

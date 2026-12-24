@@ -209,7 +209,7 @@ export class CollectionOrganizer {
 		const entries = change(md.parseEntries(content));
 		const next = md.putEntries(content, entries);
 		const rowsOf = (list: CollectionEntry[]): string =>
-			list.map((e) => `${rowId(e)}×${e.quantity}`).join("\n");
+			list.map((e) => `${rowId(e)}×${e.quantity} ${e.location ?? ""}`).join("\n");
 		if (rowsOf(md.parseEntries(next)) !== rowsOf(entries)) {
 			throw new Error("its table is damaged, check the column headers and the start and end markers");
 		}

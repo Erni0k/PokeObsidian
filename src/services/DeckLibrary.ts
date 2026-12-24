@@ -218,7 +218,14 @@ export class DeckLibrary {
 		return {
 			lists,
 			built: lists.length > 0 && isBuilt(content),
-			owned: rows.map(({ id, setName, number, language, quantity }) => ({ id, setName, number, language, quantity })),
+			owned: rows.map(({ id, setName, number, language, quantity, location }) => ({
+				id,
+				setName,
+				number,
+				language,
+				quantity,
+				location,
+			})),
 		};
 	}
 

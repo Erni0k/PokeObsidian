@@ -12,6 +12,7 @@ import {
 	normalizeGrade,
 } from "../condition";
 import type { AddCardCallback } from "./CardSearchModal";
+import { addLocationField } from "./locationField";
 
 const CUSTOM = "__custom__";
 
@@ -33,6 +34,7 @@ export class VariantSelectorModal extends Modal {
 	private price: number | undefined;
 	private condition: Condition = DEFAULT_CONDITION;
 	private grade = "";
+	private location = "";
 	private priceSetting?: Setting;
 
 	private options: VariantOption[];
@@ -185,6 +187,8 @@ export class VariantSelectorModal extends Modal {
 					});
 			});
 
+		addLocationField(contentEl, this.plugin, (v) => (this.location = v));
+
 		new Setting(contentEl)
 			.addButton((b) =>
 				b
@@ -245,7 +249,7 @@ export class VariantSelectorModal extends Modal {
 			this.quantity,
 			this.price,
 			this.language,
-			{ condition: this.condition, grade: this.grade }
+			{ condition: this.condition, grade: this.grade, location: this.location }
 		);
 
 		this.onConfirm(entry, this.quantity);

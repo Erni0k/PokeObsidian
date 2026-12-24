@@ -4,7 +4,7 @@
 
 | Data | Location | Can it be rebuilt? |
 | --- | --- | --- |
-| **Your collection** — which cards, variants, conditions, quantities and prices | The Markdown tables in your notes | It *is* the source of truth — back it up like any note |
+| **Your collection** — which cards, variants, conditions, quantities, prices and locations | The Markdown tables in your notes | It *is* the source of truth — back it up like any note |
 | Settings | `.obsidian/plugins/pokemon-collection/data.json` | Re-enter in settings |
 | Card metadata — images, rarity, market prices, Cardmarket links | `meta.json` in the plugin folder | Yes, by updating prices |
 | Price history and value snapshots | `price-history.json` in the plugin folder | No — history is recorded over time |

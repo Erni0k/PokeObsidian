@@ -5,6 +5,7 @@ import { buildEntryFromCard } from "../services/buildEntry";
 import { baseType, resolveVariant, variantOptions } from "../variants";
 import { extractConditionGrade } from "../condition";
 import { SUPPORTED_LANGUAGES } from "../settings";
+import { addLocationField } from "./locationField";
 
 /** A TCGdex language code as a whole word ("JA", "pt-br"), longest first. */
 const LANG_TOKEN = new RegExp(
@@ -107,6 +108,8 @@ export class BulkAddModal extends Modal {
 	private plugin: PokemonCollectionPlugin;
 	private onResolved: BulkResolvedCallback;
 	private text = "";
+	/** Where all cards of the list are kept. */
+	private location = "";
 	private textarea!: HTMLTextAreaElement;
 	private addButton?: ButtonComponent;
 	private busy = false;
@@ -135,6 +138,10 @@ export class BulkAddModal extends Modal {
 		ta.placeholder = "DRI 062 x2 reverse\nsv10-021 LP\nPAF 091 holo PSA10\nsv7 055 JA";
 		ta.addEventListener("input", () => (this.text = ta.value));
 
+		addLocationField(contentEl, this.plugin, (v) => (this.location = v))?.setDesc(
+			"Applies to every card in the list. Separate several places with a semicolon."
+		);
+
 		const status = contentEl.createDiv({ cls: "pokemon-collection-hint" });
 
 		new Setting(contentEl)
@@ -154,6 +161,7 @@ export class BulkAddModal extends Modal {
 	private async process(status: HTMLElement): Promise<void> {
 		if (this.busy) return; // no double submit
 		const lang = this.plugin.settings.preferredLanguage || "en";
+		const { location } = this;
 		const lines = this.text
 			.split(/\r?\n/)
 			.map((l) => l.trim())
@@ -175,7 +183,7 @@ export class BulkAddModal extends Modal {
 					continue;
 				}
 				try {
-					const res = await this.resolve(parsed, parsed.lang ?? lang);
+					const res = await this.resolve(parsed, parsed.lang ?? lang, location);
 					if ("reason" in res) failures.push({ line, reason: res.reason });
 					else resolved.push({ line, item: res });
 				} catch (err) {
@@ -222,7 +230,8 @@ export class BulkAddModal extends Modal {
 	/** Resolve a line with the same code + number lookup as the search (P1). */
 	private async resolve(
 		p: BulkLine,
-		lang: string
+		lang: string,
+		location: string
 	): Promise<BulkItem | { reason: string }> {
 		const res = await this.plugin.api.findCardByCodeNumber(
 			p.code,
@@ -261,7 +270,7 @@ export class BulkAddModal extends Modal {
 			qty,
 			price,
 			undefined,
-			{ condition: p.condition, grade: p.grade }
+			{ condition: p.condition, grade: p.grade, location }
 		);
 		return { entry, qty, warning };
 	}

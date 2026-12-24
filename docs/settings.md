@@ -17,6 +17,7 @@ Open **Settings → Pokemon Collection Manager**.
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| **Location column in table** | Off | Adds a Location column to collection tables (the next time a table is rewritten) and a Location field to the windows that add cards. Tables that already have locations keep the column when this is off. Update the plugin on all your devices first: versions before 1.4.0 delete the column. → [Locations](collection-table.md#locations) |
 | **Keep table sorted** | Off | Re-sort tables automatically after adding cards or updating prices. |
 | **Auto-sort field** | Card name | Field used when *Keep table sorted* is on. |
 | **Auto-sort direction** | Ascending | Ascending (A→Z, low→high) or descending. |

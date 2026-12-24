@@ -1,6 +1,7 @@
 /** Compares deck lists with a collection: owned, reserved and missing copies, deck rules and cost. */
 import type { DeckLineError, FoundLine } from "./deckList";
 import { langLabel } from "./language";
+import { mergeLocations } from "./location";
 import { formatMoney } from "./currency";
 import type { CardVersion, FoundCard } from "./services/CardEquivalenceService";
 import type { CollectionEntry, TcgdexCardFull } from "./types";
@@ -41,6 +42,8 @@ export interface OwnedVersion {
 	number: string;
 	language: string;
 	quantity: number;
+	/** Where you keep all copies of this version. */
+	location?: string;
 }
 
 /** Copies of a card that a deck uses. */
@@ -110,7 +113,7 @@ export const ownedKey = ({ id, language }: Pick<CollectionEntry, "id" | "languag
 	versionKey(id, langLabel(language, "EN") === "JA" ? "ja" : "en");
 
 /** A row of a card table, as far as decks need it. */
-export type OwnedCard = Pick<CollectionEntry, "id" | "setName" | "number" | "language" | "quantity">;
+export type OwnedCard = Pick<CollectionEntry, "id" | "setName" | "number" | "language" | "quantity" | "location">;
 
 /** The copies in card tables. Each can be taken once. */
 export class CardPool {
@@ -118,14 +121,16 @@ export class CardPool {
 	private taken: { version: OwnedVersion; quantity: number; deck?: DeckToCount }[] = [];
 
 	constructor(rows: OwnedCard[]) {
-		for (const { id, setName, number, language, quantity } of rows) {
+		for (const { id, setName, number, language, quantity, location } of rows) {
 			if (quantity <= 0) continue;
 			const label = langLabel(language, "EN");
 			const key = ownedKey({ id, language });
 			const versions = this.byVersion.get(key) ?? [];
 			const same = versions.find((v) => v.language === label);
-			if (same) same.quantity += quantity;
-			else versions.push({ setName, number, language: label, quantity });
+			if (same) {
+				same.quantity += quantity;
+				same.location = mergeLocations(same.location, location);
+			} else versions.push({ setName, number, language: label, quantity, location });
 			this.byVersion.set(key, versions);
 		}
 	}

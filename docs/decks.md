@@ -88,7 +88,7 @@ Japanese Pokémon are matched to their English versions. Japanese trainers and e
 
 - **How many cards on the list you own**, how many are missing or could not be found, and what the missing ones cost in their cheapest versions. Prices come from your [price source](prices.md#price-sources). If the cheapest offer for a version costs more than its usual price, the offer counts. Japanese versions and versions to check are left out.
 - **Warnings** when the list doesn't have 60 cards, or has more than 4 cards with the same name (basic energy has no limit).
-- **Each card** with the copies you own out of the copies the deck needs, the versions you own and, if copies are missing, the built decks that use them and the cheapest version to buy.
+- **Each card** with the copies you own out of the copies the deck needs, the versions you own, [where you keep them](collection-table.md#locations) if their rows have a location, and, if copies are missing, the built decks that use them and the cheapest version to buy.
 - **Standard legality**, for information only. A card is legal when any version that works the same is.
 
 The block and the Decks view are redrawn when your cards or decks change. The first time a deck is shown, its cards are loaded from TCGdex. After that they come from the cache, so decks also work offline.

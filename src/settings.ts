@@ -67,6 +67,8 @@ export interface PokemonCollectionSettings {
 	enableImagePreviews: boolean;
 	/** Whether to embed a thumbnail Image column in the collection table. */
 	imageColumn: boolean;
+	/** Whether every collection table has a Location column; one with locations always does. */
+	locationColumn: boolean;
 	/** Folder scanned by the dashboard for collection notes. */
 	collectionFolder: string;
 	/** Which note new cards are added to. */
@@ -95,6 +97,7 @@ export const DEFAULT_SETTINGS: PokemonCollectionSettings = {
 	imageSize: 200,
 	enableImagePreviews: false,
 	imageColumn: true,
+	locationColumn: false,
 	collectionFolder: "Pokemon",
 	cardLayout: "open-note",
 	cardTemplate: DEFAULT_CARD_TEMPLATE,
@@ -183,6 +186,20 @@ export class PokemonCollectionSettingTab extends PluginSettingTab {
 			});
 
 		this.addCardLayoutSettings(containerEl);
+
+		new Setting(containerEl)
+			.setName("Location column in table")
+			.setDesc(
+				"Write down where you keep your cards, e.g. \"Binder 2, p. 5\". Adds a column to your tables the next time the plugin rewrites them, and a field to the windows that add cards. Tables with locations keep the column when this is off. Update the plugin on all your devices first: versions before 1.4.0 delete the column."
+			)
+			.addToggle((toggle) => {
+				toggle
+					.setValue(this.plugin.settings.locationColumn)
+					.onChange(async (value) => {
+						this.plugin.settings.locationColumn = value;
+						await this.plugin.saveSettings();
+					});
+			});
 
 		new Setting(containerEl)
 			.setName("Keep table sorted")

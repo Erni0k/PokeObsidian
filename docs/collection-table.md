@@ -33,6 +33,21 @@ The plugin only reads and writes the text between the `pokemon-collection:start`
 | **Lang** | Language label, e.g. `EN`, `JA`. |
 | **Qty** | Number of copies. |
 | **Price** | Price per copy, with its currency symbol (`€` or `$`). |
+| **Location** | Optional: [where you keep the cards](#locations). |
+
+## Locations
+
+The **Location** column holds free text that says where the cards are, such as `Binder 2, p. 5`. It is off by default. A table gets the column when *Location column in table* is on, or when at least one of its rows has a location. Turning the setting off never deletes a location: a table that has any keeps the column.
+
+You can enter a location when you [add a card](adding-cards.md#location), with the **Set location** command, or by typing in the table. You can also add a column named `Location` by hand; it stays as long as one row is filled in.
+
+**Set location** works on the card under the cursor or on all cards in the note. If some cards in the note already have a location, you see how many and choose whether to fill in only the others or replace them all.
+
+A location describes a row and is not part of the card's identity, so the same cards stay one row wherever they are. If copies are in several places, separate the places with a semicolon: `Binder 2; Box 1`. When two rows become one, for example when you add a copy or organize your collection, the places of both are kept, each once. Adding a copy without a location leaves the existing one alone.
+
+Line breaks, HTML comment marks (`<!--`, `-->`) and `%%` would damage the table, so they are replaced with a space. Type a `|` as `\|` when you edit the table by hand.
+
+> **Several devices:** plugin versions before 1.4.0 don't know this column and delete it, with everything in it, the next time they write the table. Update the plugin on all devices that share your vault before you use locations.
 
 ## The hidden key comment
 
@@ -44,7 +59,7 @@ If the comment is deleted, the plugin tries to recover the card id from its cach
 
 You can edit the table directly in Editing view:
 
-- **Qty**, **Price**, **Lang**, **Set** and **Number** can be changed freely.
+- **Qty**, **Price**, **Lang**, **Set**, **Number** and **Location** can be changed freely.
 - **Cond** and **Grade** can be changed too; the visible cell wins over the hidden comment, and the comment is updated the next time the plugin writes the table.
 - To delete a card, delete its row.
 - Keep the column headers and the two marker comments intact.
@@ -53,11 +68,11 @@ Older tables (for example with a visible ID column or without Cond/Grade columns
 
 ## Sorting
 
-- **Sort collection table** (command) — choose a field (card name, set, number, variant, language, condition, grade, quantity, price) and a direction. Applies to the table of the current note.
+- **Sort collection table** (command) — choose a field (card name, set, number, variant, language, condition, grade, quantity, price, location) and a direction. Applies to the table of the current note.
 - **Click a column header** in Reading view to sort by that column; click again to reverse. Price, quantity, number and grade sort from high to low first. The sort is saved into the note.
 - **Keep table sorted** (setting) — re-sorts automatically by your chosen field and direction after every add and price update.
 
-Numbers sort naturally (`9` before `10`, `TG05` after `TG04`). Conditions sort from NM to DMG, grades by their numeric value.
+Numbers sort naturally (`9` before `10`, `TG05` after `TG04`). Conditions sort from NM to DMG, grades by their numeric value. Locations sort naturally too (`p. 9` before `p. 10`), and cards without one always come last.
 
 ## Price indicators
 

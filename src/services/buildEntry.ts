@@ -1,12 +1,15 @@
 import type PokemonCollectionPlugin from "../main";
 import type { CollectionEntry, TcgdexCardFull } from "../types";
 import { normalizeCondition, normalizeGrade } from "../condition";
+import { cleanLocation } from "../location";
 
 export interface EntryOptions {
 	/** Raw condition (NM default). */
 	condition?: string;
 	/** Grade, e.g. "PSA 10"; graded cards are priced by hand only. */
 	grade?: string;
+	/** Where the copies are kept. */
+	location?: string;
 }
 
 /**
@@ -65,6 +68,7 @@ export async function buildEntryFromCard(
 		quantity,
 		price,
 		currency: price !== undefined ? plugin.price.currency : undefined,
+		location: cleanLocation(opts.location),
 		key,
 	};
 }

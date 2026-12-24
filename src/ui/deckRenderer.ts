@@ -155,12 +155,13 @@ function renderCard(
 
 	const versionList = (versions: OwnedVersion[]): string =>
 		versions
-			.map((v) =>
+			.map((v) => {
 				// Kept on one line, apart from the set name.
-				[v.setName, v.number, otherLanguage(v.language, plugin.settings.preferredLanguage), `×${v.quantity}`]
+				const version = [v.setName, v.number, otherLanguage(v.language, plugin.settings.preferredLanguage), `×${v.quantity}`]
 					.filter(Boolean)
-					.join("\u00a0")
-			)
+					.join("\u00a0");
+				return v.location ? `${version} (${v.location})` : version;
+			})
 			.join(", ");
 	const info = row.createDiv({ cls: "pokemon-deck-info" });
 	info.createDiv({ cls: "pokemon-deck-name", text: card.name });

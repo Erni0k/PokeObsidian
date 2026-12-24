@@ -2,6 +2,15 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokeObsidian/releases).
 
+## [Unreleased]
+
+### Added
+- **Location column.** Write down where you keep your cards, e.g. `Binder 2, p. 5`. Turn on **Location column in table** in the settings to get the column in your tables and a **Location** field, with suggestions from places you already use, in the windows that add cards. The location describes a row and doesn't split it: the same cards stay one row, and when rows are merged the places of both are kept. If you use several devices, update the plugin on all of them first, because older versions delete the column. → [Locations](docs/collection-table.md#locations)
+- **Set location** command, for the card under the cursor or for all cards in the note. For a whole note you can fill in only the cards without a location or replace them all.
+- Tables can be sorted by location, in natural order (`p. 9` before `p. 10`).
+- Decks and **Find trade candidates** show where you keep the cards you own.
+- CSV exports have a `location` column, and the import reads it. Older files work as before.
+
 ## [1.3.0] — 2026-12-24
 
 ### Added

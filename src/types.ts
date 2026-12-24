@@ -72,6 +72,11 @@ export interface CollectionEntry {
 	 * Undefined = the active price source's currency.
 	 */
 	currency?: string;
+	/**
+	 * Where the copies are kept, e.g. "Binder 2, p. 5"; not part of the row's
+	 * identity. Always as `cleanLocation` returns it.
+	 */
+	location?: string;
 	/** Row key `id:variant:cond[:grade]`. */
 	key: CardKey;
 }

@@ -57,6 +57,7 @@ src/
   errors.ts                   Text of a thrown error
   gameText.ts                 Whether two cards work the same in play
   language.ts                 Language names and labels
+  location.ts                 Cleans, merges, sorts and suggests card locations
   notes.ts                    Safe note names, note properties, creating notes and folders
   parallel.ts                 Runs a limited number of requests at once
   priceHistory.ts             Price change calculations
@@ -78,6 +79,7 @@ src/
     CsvImportService.ts       CSV formats, column mapping and row resolution
     NoteWriter.ts             Queued note writes, through the open editor or on disk
     buildEntry.ts             Shared "card → table row" logic
+    setLocation.ts            Writes a location to one or all cards of a note
     CollectionOrganizer.ts    "Organize collection": plans and carries out the moves
     CardEquivalenceService.ts Every version of a card that works the same in play
     DeckService.ts            Looks up and prices the cards of a deck list, creates deck notes
@@ -92,6 +94,8 @@ src/
     BulkAddModal.ts           Bulk add
     addedMessage.ts           "Added … to …" message
     SetSuggest.ts             Set autocomplete
+    locationField.ts          Location field with suggestions
+    SetLocationModal.ts       "Set location" dialog
     SortModal.ts              Sort field and direction picker
     tableSort.ts              Clickable headers and price tooltips in Reading view
     DashboardBlock.ts         pokemon-dashboard block

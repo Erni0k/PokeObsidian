@@ -9,6 +9,7 @@ import { englishVariant } from "../variantNames";
 import { sameNumber } from "./ApiService";
 import { buildEntryFromCard } from "./buildEntry";
 import { langLabel } from "../language";
+import { cleanLocation } from "../location";
 
 /** Columns of our own export, in order. */
 export const EXPORT_COLUMNS = [
@@ -26,6 +27,7 @@ export const EXPORT_COLUMNS = [
 	"grade",
 	"note",
 	"currency",
+	"location",
 ] as const;
 
 /** Fields a CSV column can be mapped to. */
@@ -53,6 +55,7 @@ export const CSV_FIELD_LABELS: Record<CsvField, string> = {
 	gradingCompany: "Grading company",
 	note: "Note (target note path)",
 	currency: "Price currency (EUR, USD)",
+	location: "Location (binder, box)",
 	category: "Game / category (non-Pokémon rows skipped)",
 	reverseHolo: "Reverse holo flag (Y/N)",
 	foil: "Foil / holo flag (Y/N)",
@@ -175,6 +178,7 @@ const GENERIC: Partial<Record<CsvField, string[]>> = {
 	grade: ["grade"],
 	gradingCompany: ["grading company"],
 	note: ["note"],
+	location: ["location"],
 	category: ["category", "game", "product line"],
 };
 
@@ -245,6 +249,7 @@ export interface RowFields {
 	condition: string;
 	grade: string;
 	note: string;
+	location?: string;
 	category: string;
 }
 
@@ -343,6 +348,7 @@ export function readRow(
 		condition: normalizeCondition(cond.condition),
 		grade: normalizeGrade(grade),
 		note: get("note"),
+		location: cleanLocation(get("location")),
 		category: get("category"),
 	};
 }
@@ -549,7 +555,7 @@ export class CsvImportService {
 			f.qty,
 			price,
 			f.lang,
-			{ condition: f.condition, grade: f.grade }
+			{ condition: f.condition, grade: f.grade, location: f.location }
 		);
 		if (!exact) return built;
 		// 1:1 restore: the table's own visible values win over TCGdex's.
@@ -603,6 +609,7 @@ export class CsvImportService {
 			quantity: f.qty,
 			price: f.price,
 			currency: f.price !== undefined ? currency : undefined,
+			location: f.location,
 			key: md.keyOf(id, variant, f.condition, f.grade),
 		};
 	}

@@ -23,6 +23,7 @@ Card data, images and prices come from the free, open [TCGdex API](https://tcgde
 - **Notes that fill themselves.** Add cards to the note you have open, or let the plugin sort them into notes by rarity, by set or by your own path. **Organize collection** does the same for the cards you already have, after a preview.
 - **Real variants.** Only the printings a card actually has are offered (Normal, Reverse Holo, Holo, 1st Edition, Shadowless, stamped, jumbo …), plus free-text custom variants.
 - **Market prices.** Cardmarket (EUR) or TCGplayer (USD), priced per variant and adjusted for condition. Graded slabs (PSA, CGC, BGS …) keep your own price.
+- **Locations.** An optional column for where you keep each card, e.g. `Binder 2, p. 5`. Decks and trade candidates show it too.
 - **Set completion.** Regular and master-set progress, the missing cards and the cost to complete.
 - **Decks.** Paste a list from Pokémon TCG Live or PokemonCard.io to see which cards you own, counting reprints from other sets, and what the missing ones cost. The Decks view lists all your decks, edits them, reserves the cards of the ones you have built, adds missing cards to a wishlist and copies a deck for TCG Live.
 - **Dashboard, gallery and price history.** Collection value over time, most valuable cards, biggest movers, breakdowns by set, rarity and condition, a binder view and per-card price charts.
