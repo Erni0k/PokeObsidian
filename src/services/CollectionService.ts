@@ -1,4 +1,4 @@
-import { TFile } from "obsidian";
+import { parseYaml, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 
@@ -9,6 +9,13 @@ import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
 export type ListType = "collection" | "wishlist" | "trade";
 
 export const LIST_TYPES: ListType[] = ["collection", "wishlist", "trade"];
+
+/** The list type a `pokemon-list:` value names; null for one this version doesn't know. */
+function listTypeNamed(value: unknown): ListType | null {
+	if (value === undefined || value === null || value === "") return "collection";
+	const name = typeof value === "string" ? value.trim().toLowerCase() : "";
+	return LIST_TYPES.find((type) => type === name) ?? null;
+}
 
 /** One card aggregated across every note of the same list type in scope. */
 export interface AggregatedCard {
@@ -105,9 +112,23 @@ export class CollectionService {
 	/** List type of a note from its frontmatter (default "collection"). */
 	listTypeOf(file: TFile): ListType {
 		const fm = this.plugin.app.metadataCache.getFileCache(file)?.frontmatter;
-		const raw: unknown = fm?.["pokemon-list"];
-		const v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-		return (LIST_TYPES as string[]).includes(v) ? (v as ListType) : "collection";
+		return listTypeNamed(fm?.["pokemon-list"]) ?? "collection";
+	}
+
+	/**
+	 * Whether `content` is a note of cards you own. Unlike {@link listTypeOf},
+	 * it reads the text itself, which the metadata cache can lag behind, and an
+	 * unknown list type or unreadable frontmatter means no.
+	 */
+	isCollectionNote(content: string): boolean {
+		const yaml = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)?.[1];
+		if (yaml === undefined) return true;
+		try {
+			const fm = parseYaml(yaml) as Record<string, unknown> | null;
+			return listTypeNamed(fm?.["pokemon-list"]) === "collection";
+		} catch {
+			return false;
+		}
 	}
 
 	/** Files that actually contain a collection section. */

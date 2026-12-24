@@ -122,7 +122,21 @@ With every option except *Open note*:
 - Different spellings and translations of a rarity share one note: *Rare Holo*, *Holo Rare* and the German *Holografisch Selten* all go to *Holo Rare*. Set names are used as they appear in the table, so the same set in another language gets its own note.
 - *Unsorted* takes the place of a missing rarity or set. Manual cards have no rarity, so sorting by rarity puts them in *Unsorted*.
 
-Changing the setting affects new cards only; cards already in your notes stay where they are.
+Changing the setting affects new cards only. To move the cards you already have, use **Organize collection**.
+
+### Organizing cards you already have
+
+**Organize collection** moves the cards in your collection notes into the notes the setting picks for them. If the setting is *Open note*, the window asks how to sort them this time.
+
+The window first shows how many cards will move, from which note to which. Nothing changes until you click the **Move … cards** button.
+
+- Only collection notes inside the *Collection folder* are used. [Wishlists and trade lists](lists.md) are never touched, and if a card belongs in a note that is one, the card stays where it is.
+- Each row keeps its variant, condition, grade, language, quantity and price. If the same row is already in the other note, the quantities are added up and the price of the moved row is used. Copies in different languages keep their own rows.
+- A rarity the plugin doesn't know yet is looked up on TCGdex in the language of the row. If that fails, the card goes to *Unsorted*; run the command again when you are online to sort it.
+- Emptied notes are kept, and so is all text outside the table.
+- Cards are saved in the new note before they are removed from the old one. If Obsidian closes halfway, some cards can end up in both notes, but none are lost. Delete the extra rows from the old note before you run the command again, or they will be counted twice.
+
+When it is done, the window shows the number of cards in your collection before and after, and any note that could not be written.
 
 ## Languages
 

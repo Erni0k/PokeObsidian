@@ -1,4 +1,4 @@
-import { Editor, MarkdownView, Notice, TFile } from "obsidian";
+import { Editor, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "./main";
 import type { CardAdd, CardKey, CollectionEntry } from "./types";
 import { CardSearchModal } from "./ui/CardSearchModal";
@@ -19,9 +19,11 @@ import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
 import { toCsv } from "./csv";
 import { formatMoney } from "./currency";
 import { cardNotePath, layoutTemplate } from "./cardLayout";
-import { createNote, ensureFolder, findNote, safeNoteName } from "./notes";
+import { ensureFolder, safeNoteName } from "./notes";
+import { setEditorValue } from "./services/NoteWriter";
 import { addedMessage } from "./ui/addedMessage";
-import type { CardSearchQuery } from "./services/ApiService";
+import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
+import { OrganizeModal } from "./ui/OrganizeModal";
 
 /** Queue a card for the note at `path`. */
 function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd): void {
@@ -33,8 +35,6 @@ function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd):
 /** Registers all plugin commands and holds their implementations. */
 export class CommandController {
 	private plugin: PokemonCollectionPlugin;
-	/** Serializes note writes so rapid adds (continuous / bulk) never interleave. */
-	private writeQueue: Promise<unknown> = Promise.resolve();
 	/** The running "update all prices", so a second click doesn't start another. */
 	private priceUpdate: Promise<void> | null = null;
 
@@ -72,13 +72,17 @@ export class CommandController {
 		plugin.addCommand({
 			id: "update-selected-card",
 			name: "Update selected card price",
-			editorCallback: (editor) => this.updateSelectedCard(editor),
+			editorCallback: (editor, ctx) => {
+				if (ctx.file) void this.updateSelectedCard(editor, ctx.file);
+			},
 		});
 
 		plugin.addCommand({
 			id: "update-note-prices",
 			name: "Update current note prices",
-			editorCallback: (editor) => this.updateNotePrices(editor),
+			editorCallback: (_editor, ctx) => {
+				if (ctx.file) void this.updateFilePrices(ctx.file);
+			},
 		});
 
 		plugin.addCommand({
@@ -144,6 +148,12 @@ export class CommandController {
 		});
 
 		plugin.addCommand({
+			id: "organize-collection",
+			name: "Organize collection",
+			callback: () => new OrganizeModal(plugin).open(),
+		});
+
+		plugin.addCommand({
 			id: "refresh-sets",
 			name: "Refresh Pokémon sets",
 			callback: () =>
@@ -165,17 +175,6 @@ export class CommandController {
 
 	// --- Sort ---------------------------------------------------------------
 
-	/** Apply the configured auto-sort, if enabled; otherwise return unchanged. */
-	private maybeAutoSort(entries: CollectionEntry[]): CollectionEntry[] {
-		const s = this.plugin.settings;
-		if (!s.autoSort) return entries;
-		return this.plugin.markdown.sortEntries(
-			entries,
-			s.autoSortField,
-			s.autoSortDirection
-		);
-	}
-
 	private sortTable(editor: Editor): void {
 		const md = this.plugin.markdown;
 		const content = editor.getValue();
@@ -189,7 +188,7 @@ export class CommandController {
 			const entries = md.parseEntries(current);
 			const sorted = md.sortEntries(entries, field, dir);
 			const newContent = md.replaceSection(current, sorted);
-			if (newContent) this.setEditorValue(editor, newContent);
+			if (newContent) setEditorValue(editor, newContent);
 			new Notice(`Sorted by ${field} (${dir}).`);
 		}).open();
 	}
@@ -243,27 +242,9 @@ export class CommandController {
 
 	// --- Wishlist / trade lists ----------------------------------------------
 
-	/**
-	 * Rewrite a note's content: through the live editor when the note is open
-	 * in an editing mode (keeps the cursor and unsaved buffer), else on disk.
-	 */
-	private async modifyNote(file: TFile, fn: (content: string) => string): Promise<void> {
-		const view = this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
-		const editor =
-			view && view.file === file && view.getMode() === "source" ? view.editor : null;
-		if (editor) {
-			const before = editor.getValue();
-			const after = fn(before);
-			if (after !== before) this.setEditorValue(editor, after);
-		} else {
-			await this.plugin.app.vault.process(file, fn);
-		}
-	}
-
 	/** Move the wishlist row under the cursor into a picked collection note. */
 	private async moveToCollection(editor: Editor, file: TFile): Promise<void> {
-		const md = this.plugin.markdown;
-		const collection = this.plugin.collection;
+		const { markdown: md, collection, writer } = this.plugin;
 		if (collection.listTypeOf(file) !== "wishlist") {
 			new Notice('Use this in a wishlist note (frontmatter "pokemon-list: wishlist").');
 			return;
@@ -288,13 +269,13 @@ export class CommandController {
 			targets,
 			`Move ${entry.name} (${entry.variant}) to which collection note?`,
 			(target) =>
-				void this.enqueueWrite(async () => {
+				void writer.enqueue(async () => {
 					const qty = Math.max(1, entry.quantity);
 					try {
 						// Add first (merges into an existing row with the same
 						// id:variant:cond[:grade] key), then remove from the wishlist.
-						await this.modifyNote(target, (c) => this.withEntry(c, entry, qty));
-						await this.modifyNote(file, (c) => {
+						await writer.modify(target, (c) => writer.withEntry(c, entry, qty));
+						await writer.modify(file, (c) => {
 							const rest = md.parseEntries(c).filter((e) => e.key !== key);
 							return md.replaceSection(c, rest) ?? c;
 						});
@@ -342,9 +323,9 @@ export class CommandController {
 
 	/** Upsert candidates into a trade note with Qty = spare copies (idempotent). */
 	private writeTradeNote(file: TFile, candidates: TradeCandidate[]): Promise<void> {
-		const md = this.plugin.markdown;
-		return this.enqueueWrite(async () => {
-			await this.modifyNote(file, (content) => {
+		const { markdown: md, writer } = this.plugin;
+		return writer.enqueue(async () => {
+			await writer.modify(file, (content) => {
 				const entries = md.parseEntries(content);
 				for (const c of candidates) {
 					const price = c.unitPrice || c.entry.price;
@@ -352,10 +333,7 @@ export class CommandController {
 					if (i >= 0) entries[i] = { ...entries[i], quantity: c.surplus, price: price ?? entries[i].price };
 					else entries.push({ ...c.entry, quantity: c.surplus, price });
 				}
-				const sorted = this.maybeAutoSort(entries);
-				if (md.hasSection(content)) return md.replaceSection(content, sorted) ?? content;
-				const sep = content.endsWith("\n") ? "\n" : "\n\n";
-				return `${content}${sep}${md.renderSection(sorted)}\n`;
+				return md.putEntries(content, md.autoSort(entries));
 			});
 			new Notice(`Wrote ${candidates.length} trade candidate(s) to ${file.basename}.`);
 			await this.plugin.app.workspace.getLeaf(false).openFile(file);
@@ -444,7 +422,7 @@ export class CommandController {
 
 	/** Short set code for a card id ("sv10-021" → "DRI"), else the set id. */
 	private setCodeFor(id: string): string {
-		if (!id || id.startsWith("manual-") || id.includes("|")) return "";
+		if (!isTcgdexId(id)) return "";
 		const setId = this.plugin.api.setIdFromCardId(id);
 		const index = this.plugin.setIndex;
 		const entry =
@@ -499,7 +477,7 @@ export class CommandController {
 			}
 		}
 
-		const written = await this.insertByNote(byNote);
+		const written = await this.plugin.writer.insertByNote(byNote);
 		return {
 			added: written.cards.length,
 			manual: written.cards.filter((c) => manual.has(c)).length,
@@ -571,7 +549,7 @@ export class CommandController {
 	): Promise<CardAdd[]> {
 		const byNote = new Map<string, CardAdd[]>();
 		for (const card of cards) addToNote(byNote, pathFor(card.entry), card);
-		const written = await this.insertByNote(byNote);
+		const written = await this.plugin.writer.insertByNote(byNote);
 		if (written.cards.length) {
 			new Notice(
 				addedMessage(written.cards, written.paths),
@@ -581,85 +559,11 @@ export class CommandController {
 		return written.cards;
 	}
 
-	/** Run a note write after any write already in progress. */
-	private enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
-		const next = this.writeQueue.then(task, task);
-		this.writeQueue = next.catch(() => undefined);
-		return next;
-	}
-
-	/** Insert cards into their notes. Returns the cards and notes that were written. */
-	private async insertByNote(
-		byNote: Map<string, CardAdd[]>
-	): Promise<{ cards: CardAdd[]; paths: string[] }> {
-		const written: { cards: CardAdd[]; paths: string[] } = { cards: [], paths: [] };
-		for (const [path, cards] of byNote) {
-			if (!(await this.insertCards(path, cards))) continue;
-			written.cards.push(...cards);
-			written.paths.push(path);
-		}
-		return written;
-	}
-
-	/**
-	 * Insert cards into the note at `path` (created if missing) in a single
-	 * write. Returns whether it worked; a failure is reported in a notice.
-	 */
-	private insertCards(path: string, cards: CardAdd[]): Promise<boolean> {
-		return this.enqueueWrite(async () => {
-			try {
-				const { vault } = this.plugin.app;
-				const insert = (content: string): string =>
-					cards.reduce((c, card) => this.withEntry(c, card.entry, card.qty), content);
-				const note = findNote(vault, path);
-				if (note) await this.modifyNote(note, insert);
-				else await createNote(vault, path, insert(""));
-				return true;
-			} catch (err) {
-				console.error("[pokemon-collection] failed to insert cards", err);
-				new Notice(
-					`Could not add cards to ${path.replace(/\.md$/, "")}: ${err instanceof Error ? err.message : String(err)}`
-				);
-				return false;
-			}
-		});
-	}
-
-	/** Return `content` with the card upserted into its collection section. */
-	private withEntry(
-		content: string,
-		entry: CollectionEntry,
-		addQty: number
-	): string {
-		const md = this.plugin.markdown;
-		if (md.hasSection(content)) {
-			const updated = this.maybeAutoSort(
-				md.upsert(md.parseEntries(content), entry, addQty)
-			);
-			return md.replaceSection(content, updated) ?? content;
-		}
-		// No section yet: append a fresh one at the end of the note.
-		const section = md.renderSection([{ ...entry, quantity: addQty }]);
-		const sep = content.length === 0 ? "" : content.endsWith("\n") ? "\n" : "\n\n";
-		return `${content}${sep}${section}\n`;
-	}
-
-	/** Replace the whole document while keeping the cursor position stable. */
-	private setEditorValue(editor: Editor, value: string): void {
-		const cursor = editor.getCursor();
-		editor.setValue(value);
-		editor.setCursor(
-			Math.min(cursor.line, editor.lineCount() - 1),
-			cursor.ch
-		);
-	}
-
 	// --- Update selected card ----------------------------------------------
 
-	private async updateSelectedCard(editor: Editor): Promise<void> {
+	private async updateSelectedCard(editor: Editor, file: TFile): Promise<void> {
 		const md = this.plugin.markdown;
-		const content = editor.getValue();
-		const row = md.entryAtLine(content, editor.getLine(editor.getCursor().line));
+		const row = md.entryAtLine(editor.getValue(), editor.getLine(editor.getCursor().line));
 		if (!row) {
 			new Notice("Place the cursor on a card row in the collection table.");
 			return;
@@ -673,11 +577,7 @@ export class CommandController {
 		const market = await this.marketPrices([row]);
 		notice.hide();
 
-		const entries = this.maybeAutoSort(
-			this.applyPrices(md.parseEntries(content), market, (e) => e.key === row.key)
-		);
-		const newContent = md.replaceSection(content, entries);
-		if (newContent) this.setEditorValue(editor, newContent);
+		await this.writePrices(file, market, (e) => e.key === row.key);
 
 		const price = this.plugin.price.rowPrice(
 			market.get(md.printingKey(row)),
@@ -693,33 +593,10 @@ export class CommandController {
 
 	// --- Update current note -----------------------------------------------
 
-	private async updateNotePrices(editor: Editor): Promise<void> {
-		const md = this.plugin.markdown;
-		const content = editor.getValue();
-		if (!md.hasSection(content)) {
-			new Notice("This note has no Pokémon collection table.");
-			return;
-		}
-		const entries = md.parseEntries(content);
-
-		const notice = new Notice(`Updating ${entries.length} cards…`, 0);
-		const market = await this.marketPrices(entries);
-		notice.hide();
-
-		const updated = this.maybeAutoSort(this.applyPrices(entries, market));
-		const newContent = md.replaceSection(content, updated);
-		if (newContent) this.setEditorValue(editor, newContent);
-
-		new Notice("Note prices updated.");
-	}
-
-	/**
-	 * Fetch fresh prices for every row of one note, writing the file directly
-	 * (for buttons in rendered blocks, where there is no editor).
-	 */
+	/** Fetch fresh prices for every row of one note. */
 	async updateFilePrices(file: TFile): Promise<void> {
-		const md = this.plugin.markdown;
-		const entries = md.parseEntries(await this.plugin.app.vault.read(file));
+		const { markdown, writer } = this.plugin;
+		const entries = markdown.parseEntries(await writer.read(file));
 		if (!entries.length) {
 			new Notice("This note has no cards to update.");
 			return;
@@ -727,10 +604,7 @@ export class CommandController {
 		const notice = new Notice(`Updating ${entries.length} cards…`, 0);
 		try {
 			const market = await this.marketPrices(entries);
-			await this.plugin.app.vault.process(file, (content) => {
-				const updated = this.maybeAutoSort(this.applyPrices(md.parseEntries(content), market));
-				return md.replaceSection(content, updated) ?? content;
-			});
+			await this.writePrices(file, market);
 		} finally {
 			notice.hide();
 		}
@@ -782,12 +656,12 @@ export class CommandController {
 		const uniq = new Set<CardKey>();
 
 		for (const note of notes) {
-			let updated = this.maybeAutoSort(this.applyPrices(note.entries, market));
+			let updated = md.autoSort(this.applyPrices(note.entries, market));
 			const changed = md.replaceSection(note.content, updated);
 			if (changed && changed !== note.content) {
 				// Re-apply to the current text: the note may have changed while prices loaded.
 				await this.plugin.app.vault.process(note.file, (content) => {
-					updated = this.maybeAutoSort(this.applyPrices(md.parseEntries(content), market));
+					updated = md.autoSort(this.applyPrices(md.parseEntries(content), market));
 					return md.replaceSection(content, updated) ?? content;
 				});
 			}
@@ -843,6 +717,21 @@ export class CommandController {
 			map.set(pk, await this.plugin.price.refreshPrice(e.id, String(e.variant)));
 		}
 		return map;
+	}
+
+	/** Re-price a note's rows as they are now: cards may have come or gone while prices loaded. */
+	private writePrices(
+		file: TFile,
+		market: Map<CardKey, number | undefined>,
+		only?: (e: CollectionEntry) => boolean
+	): Promise<void> {
+		const { markdown: md, writer } = this.plugin;
+		return writer.enqueue(() =>
+			writer.modify(file, (content) => {
+				const updated = md.autoSort(this.applyPrices(md.parseEntries(content), market, only));
+				return md.replaceSection(content, updated) ?? content;
+			})
+		);
 	}
 
 	/**

@@ -6,10 +6,15 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 
 ### Added
 - **Where new cards go** setting. New cards can be added to the note you have open (the default, as before) or sorted into notes by rarity, by set, by set and rarity, or by your own path such as `{set}/{rarity}`. Missing folders and notes are created in the collection folder, and bulk add splits a list over several notes. → [Which note cards go to](docs/adding-cards.md#which-note-cards-go-to)
+- **Organize collection** command. Moves the cards you already have into the notes *Where new cards go* picks for them. You see how many cards go from which note to which, and nothing changes until you confirm. Wishlists and trade lists are left alone. → [Organizing cards you already have](docs/adding-cards.md#organizing-cards-you-already-have)
 
 ### Changed
 - The message shown after adding cards names the note they were added to, and appears once the note is written. Bulk add shows it too.
 - Bulk add keeps the lines in the box when their cards could not be added to a note.
+
+### Fixed
+- Rows typed into the table by hand, for cards the plugin has no TCGdex id for, no longer lose their quantity and other details when the plugin rewrites the table.
+- **Update current note prices** and **Update selected card price** no longer undo changes made to the note while the prices were loading.
 
 ## [1.1.2] — 2026-11-25
 

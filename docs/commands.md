@@ -24,6 +24,7 @@ All commands are available from the command palette (`Ctrl/Cmd + P`) under **Pok
 | Command | Description |
 | --- | --- |
 | **Sort collection table** | Sort the current note's table by a field and direction *(Editing view)*. → [Sorting](collection-table.md#sorting) |
+| **Organize collection** | Move the cards in your collection notes into the notes chosen by *Where new cards go*, after a preview. → [Organizing cards](adding-cards.md#organizing-cards-you-already-have) |
 
 ## Views
 

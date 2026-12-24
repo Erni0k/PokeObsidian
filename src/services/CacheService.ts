@@ -114,8 +114,14 @@ export class CacheService {
 	}
 
 	async putMeta(key: CardKey, meta: CachedCardMeta): Promise<void> {
-		const existing = this.metaCache.cards[key];
-		this.metaCache.cards[key] = { ...existing, ...meta };
+		await this.putAllMeta([[key, meta]]);
+	}
+
+	/** Store the metadata of several cards in one write. */
+	async putAllMeta(cards: [CardKey, CachedCardMeta][]): Promise<void> {
+		for (const [key, meta] of cards) {
+			this.metaCache.cards[key] = { ...this.metaCache.cards[key], ...meta };
+		}
 		await this.writeJson(META_FILE, this.metaCache);
 	}
 

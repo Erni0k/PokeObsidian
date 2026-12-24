@@ -43,6 +43,11 @@ export interface CodeLookupResult {
 	cards: TcgdexCardBrief[];
 }
 
+/** Whether a row's id is one TCGdex knows, not one made up for a manual or unrecognised card. */
+export function isTcgdexId(id: string): boolean {
+	return !!id && !id.startsWith("manual-") && !id.includes("|");
+}
+
 /** Compare collector numbers leniently ("062" == "62", case-insensitive). */
 export function sameNumber(localId: string | undefined, num: string): boolean {
 	if (!localId) return false;

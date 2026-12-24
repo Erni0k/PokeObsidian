@@ -404,6 +404,54 @@ a.pokemon-collection-top-name:hover {
 	white-space: pre-wrap;
 }
 
+/* ---- Organize collection ---------------------------------------------- */
+.pokemon-organize-modal {
+	width: min(760px, 95vw);
+}
+
+.pokemon-organize-moves {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--font-ui-small);
+}
+
+.pokemon-organize-moves :is(th, td) {
+	padding: 0.35rem 0.5rem;
+	border-bottom: 1px solid var(--background-modifier-border);
+	text-align: left;
+	vertical-align: top;
+}
+
+.pokemon-organize-moves td:not(:last-child) {
+	overflow-wrap: anywhere;
+}
+
+/* The header stays visible while the rows scroll. */
+.pokemon-organize-moves th {
+	position: sticky;
+	top: 0;
+	background: var(--modal-background);
+}
+
+.pokemon-organize-moves :is(th, td):last-child {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.pokemon-organize-result {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	max-height: 50vh;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+}
+
+.pokemon-organize-modal .pokemon-organize-result {
+	margin-bottom: 0.75rem;
+}
+
 /* ---- Gallery / binder ------------------------------------------------- */
 .pokemon-gallery {
 	--pg-size: 120px;

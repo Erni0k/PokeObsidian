@@ -51,6 +51,7 @@ src/
   condition.ts                Conditions, grades and their parsing
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
+  language.ts                 Language names and labels
   notes.ts                    Safe note names, creating notes and folders
   priceHistory.ts             Price change calculations
   rarity.ts                   Groups rarity spellings and translations
@@ -65,6 +66,8 @@ src/
     SetIndexService.ts        Per-language set index (names, codes), new-set detection
     SetCompletionService.ts   Set snapshots and completion calculation
     CsvImportService.ts       CSV formats, column mapping and row resolution
+    NoteWriter.ts             Queued note writes, through the open editor or on disk
+    CollectionOrganizer.ts    "Organize collection": plans and carries out the moves
   ui/
     CardSearchModal.ts        Search step of "Add card"
     VariantSelectorModal.ts   Variant, condition, grade, quantity and price step
@@ -84,6 +87,7 @@ src/
     CardHistory.ts            pokemon-card block and price history modal
     ListModals.ts             List note, trade candidate and note picker dialogs
     CsvModals.ts              Export scope and import dialogs
+    OrganizeModal.ts          "Organize collection" preview and result
     charts.ts                 Chart.js wrappers
 ```
 

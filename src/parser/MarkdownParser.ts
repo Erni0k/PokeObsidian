@@ -326,7 +326,10 @@ export class MarkdownParser {
 		return "";
 	}
 
-	/** A stable key for rows whose TCGdex id could not be recovered. */
+	/**
+	 * A stable key for rows whose TCGdex id could not be recovered. Without
+	 * colons in the names, since the id part of a key ends at the first one.
+	 */
 	private naturalKey(
 		name: string,
 		setName: string,
@@ -334,7 +337,7 @@ export class MarkdownParser {
 		condition: string,
 		grade: string
 	): string {
-		return this.keyOf(`${setName}|${name}`, variant, condition, grade);
+		return this.keyOf(`${setName}|${name}`.replace(/:/g, "").trim(), variant, condition, grade);
 	}
 
 	/**
@@ -404,7 +407,7 @@ export class MarkdownParser {
 			this.plugin.cache.getMeta(this.printingKey(e))?.cardmarketUrl ??
 			cardmarketUrl(e.setName, e.name);
 		const link = e.name && url ? `[${name}](${url})` : name;
-		return `${link}<!--k:${e.key}-->`;
+		return `${link}<!--k:${this.escape(e.key)}-->`;
 	}
 
 	/** Whether the optional leading Image column is enabled. */
@@ -503,18 +506,27 @@ export class MarkdownParser {
 		return sorted;
 	}
 
+	/** Entries in the configured auto-sort order; unchanged when it is off. */
+	autoSort(entries: CollectionEntry[]): CollectionEntry[] {
+		const s = this.plugin.settings;
+		return s.autoSort
+			? this.sortEntries(entries, s.autoSortField, s.autoSortDirection)
+			: entries;
+	}
+
 	/**
-	 * Merge `entry` into the list: if a row with the same key exists, add
-	 * `addQty` to its quantity (and refresh its price if provided); otherwise
-	 * append. Returns a new array.
+	 * Merge `entry` into the list: if a row with the same key (or matching
+	 * `isSame`) exists, add `addQty` to its quantity (and refresh its price if
+	 * provided); otherwise append. Returns a new array.
 	 */
 	upsert(
 		entries: CollectionEntry[],
 		entry: CollectionEntry,
-		addQty: number
+		addQty: number,
+		isSame: (e: CollectionEntry) => boolean = (e) => e.key === entry.key
 	): CollectionEntry[] {
 		const next = entries.slice();
-		const idx = next.findIndex((e) => e.key === entry.key);
+		const idx = next.findIndex(isSame);
 		if (idx >= 0) {
 			const existing = next[idx];
 			next[idx] = {
@@ -542,6 +554,14 @@ export class MarkdownParser {
 		if (!section) return null;
 		const rendered = this.renderSection(entries);
 		return content.slice(0, section.start) + rendered + content.slice(section.end);
+	}
+
+	/** Like {@link replaceSection}, but a note without a section gets one at its end. */
+	putEntries(content: string, entries: CollectionEntry[]): string {
+		const replaced = this.replaceSection(content, entries);
+		if (replaced !== null) return replaced;
+		const sep = content.length === 0 ? "" : content.endsWith("\n") ? "\n" : "\n\n";
+		return `${content}${sep}${this.renderSection(entries)}\n`;
 	}
 
 	private defaultLang(): string {
