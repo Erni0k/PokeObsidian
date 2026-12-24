@@ -29,10 +29,15 @@ export function compareLocations(a: string, b: string): number {
 	return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 }
 
-/** The `places` that fit what is typed after the last semicolon of `text`, without those already in it. */
+/**
+ * The `places` that fit what is typed after the last semicolon of `text`,
+ * without those already in it. None before something is typed: the list would
+ * cover the button below the field as soon as the window opens.
+ */
 export function suggestPlaces(places: string[], text: string): string[] {
 	const parts = text.split(";").map((part) => part.trim().toLowerCase());
 	const typed = parts[parts.length - 1];
+	if (!typed) return [];
 	return places.filter((place) => place.toLowerCase().includes(typed) && !parts.includes(place.toLowerCase()));
 }
 

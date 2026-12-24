@@ -103,7 +103,7 @@ After you pick a card, the second window shows the card's set, number, rarity an
 
 ### Location
 
-With [*Location column in table*](settings.md#tables) on, the windows that add cards have a **Location** field, e.g. `Binder 2, p. 5`. It suggests the places already used in your collection. Separate several places with a semicolon (`Binder 2; Box 1`); suggestions then complete the last one. If the card already has a row, the new place is added to the ones it has. → [Locations](collection-table.md#locations)
+With [*Location column in table*](settings.md#tables) on, the windows that add cards have a **Location** field, e.g. `Binder 2, p. 5`. As you type, it suggests the places already used in your collection. Separate several places with a semicolon (`Binder 2; Box 1`); suggestions then complete the last one. If the card already has a row, the new place is added to the ones it has. → [Locations](collection-table.md#locations)
 
 ### How duplicates are handled
 

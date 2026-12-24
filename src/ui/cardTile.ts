@@ -1,5 +1,6 @@
-/** Parts of a card tile, for the gallery and the `pokemon-collect` block. */
+/** Parts of a card tile, for the gallery, the dashboard and the `pokemon-collect` block. */
 import type PokemonCollectionPlugin from "../main";
+import { CardHistoryModal } from "./CardHistory";
 
 /** Fill `parent` with the lazy thumbnail of a card, or with its name when there is no image. */
 export function cardImage(plugin: PokemonCollectionPlugin, parent: HTMLElement, image: string | undefined, name: string): void {
@@ -14,6 +15,15 @@ export function cardImage(plugin: PokemonCollectionPlugin, parent: HTMLElement, 
 	}
 	const img = parent.createEl("img", { attr: { src, alt: name, loading: "lazy", decoding: "async" } });
 	img.onerror = placeholder;
+}
+
+/** Open the price history of a card with a click on its image. */
+export function historyOnClick(plugin: PokemonCollectionPlugin, el: HTMLElement, printingKey: string): void {
+	el.onclick = (ev) => {
+		// Obsidian would also open its own viewer for the image, behind the window.
+		ev.stopPropagation();
+		new CardHistoryModal(plugin, printingKey).open();
+	};
 }
 
 /** The name of a card and a line of details under its image. Returns the caption. */

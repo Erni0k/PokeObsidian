@@ -18,8 +18,7 @@ import { SubjectCollection, UNAVAILABLE, unknownText } from "../services/Subject
 import { SUPPORTED_LANGUAGES } from "../settings";
 import { CollectFilter, CollectMode, filterTiles, Subject, SubjectCard, SubjectTile, subjectTiles } from "../subject";
 import { addToWishlist } from "./addToWishlist";
-import { CardHistoryModal } from "./CardHistory";
-import { cardCaption, cardImage, copiesBadge } from "./cardTile";
+import { cardCaption, cardImage, copiesBadge, historyOnClick } from "./cardTile";
 import { parseLanguages, progressRow, toggle } from "./completionControls";
 import { cards, onClickOnce } from "./deckControls";
 import { hint } from "./deckRenderer";
@@ -281,7 +280,7 @@ export class CollectBlock extends MarkdownRenderChild {
 		const copies = owned.reduce((sum, row) => sum + row.quantity, 0);
 		const label = `Price history of ${card.name}${copies > 1 ? `, ${copies} copies` : ""}`;
 		const image = tile.createEl("button", { cls: "pokemon-gallery-img", attr: { "aria-label": label } });
-		image.onclick = () => new CardHistoryModal(this.plugin, main.printingKey).open();
+		historyOnClick(this.plugin, image, main.printingKey);
 		cardImage(this.plugin, image, card.image ?? main.image, card.name);
 		copiesBadge(image, copies);
 		const labelOf = (value: string): string => card.variants.find((v) => v.value === value)?.label ?? value;

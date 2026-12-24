@@ -7,6 +7,7 @@ import type {
 } from "../services/CollectionService";
 import { lineChart, pieChart } from "./charts";
 import { CardHistoryModal, formatMove } from "./CardHistory";
+import { historyOnClick } from "./cardTile";
 import { formatMoney, isStale, timeAgo } from "../currency";
 import { otherLanguage } from "../language";
 import { changeOverDays, changeSincePrevious, PriceMove } from "../priceHistory";
@@ -279,12 +280,11 @@ function cardIdentity(
 	row: HTMLElement,
 	c: AggregatedCard
 ): HTMLElement {
-	const open = (): void => new CardHistoryModal(plugin, c.printingKey).open();
 	const url = plugin.api.imageUrl(c.image, "low");
 	if (url) {
 		const img = row.createEl("img", { cls: "pokemon-collection-top-img is-clickable" });
 		img.src = url;
-		img.onclick = open;
+		historyOnClick(plugin, img, c.printingKey);
 	}
 	const info = row.createDiv({ cls: "pokemon-collection-top-info" });
 	const name = info.createEl("a", {
@@ -301,7 +301,7 @@ function cardIdentity(
 	});
 	name.onclick = (ev) => {
 		ev.preventDefault();
-		open();
+		new CardHistoryModal(plugin, c.printingKey).open();
 	};
 	return info;
 }
