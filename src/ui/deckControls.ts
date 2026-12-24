@@ -5,7 +5,6 @@ import { Deck, errorMessages } from "../deck";
 import { errorText } from "../errors";
 import type { WishlistResult } from "../services/DeckEditor";
 import { DeckExport, exportDeck } from "../services/deckExport";
-import type { ListedDeck } from "../services/DeckLibrary";
 import { withListNote } from "./listNotes";
 
 export function openNote(app: App, file: TFile): void {
@@ -24,16 +23,20 @@ export async function tryChange(failure: string, change: () => Promise<void>): P
 	}
 }
 
-/** A checkbox that marks a deck as built. */
-export function builtCheckbox(parent: HTMLElement, plugin: PokemonCollectionPlugin, deck: ListedDeck): HTMLInputElement {
-	const title = `While ${deck.name} is built, other decks can't use its cards`;
+/** A checkbox that marks the deck `name` as built, in the note that `file` returns. */
+export function builtCheckbox(
+	parent: HTMLElement,
+	plugin: PokemonCollectionPlugin,
+	name: string,
+	file: () => TFile
+): HTMLInputElement {
+	const title = `While ${name} is built, other decks can't use its cards`;
 	const label = parent.createEl("label", { cls: "pokemon-decks-built", title });
 	const box = label.createEl("input", { type: "checkbox", title });
 	label.appendText("Built");
-	box.checked = deck.built;
 	box.onchange = async () => {
 		const built = box.checked;
-		const done = await tryChange(`Could not change ${deck.name}`, () => plugin.deckEditor.setBuilt(deck.file, built));
+		const done = await tryChange(`Could not change ${name}`, () => plugin.deckEditor.setBuilt(file(), built));
 		if (!done) box.checked = !built;
 	};
 	return box;

@@ -10,6 +10,8 @@ import { deckStatus, hint, renderOwned } from "./deckRenderer";
 
 /** A deck in the list. */
 interface DeckRow {
+	/** The deck as last read. */
+	deck: ListedDeck;
 	el: HTMLElement;
 	built: HTMLInputElement;
 	/** How much of the deck you own. */
@@ -84,6 +86,7 @@ export class DeckListPane extends Component {
 			decks.map((deck, i) => {
 				const row = this.rows.get(keyOf(deck)) ?? this.createRow(deck);
 				this.rows.set(keyOf(deck), row);
+				row.deck = deck;
 				row.built.checked = deck.built;
 				const inPlace = this.listEl.children[i];
 				if (inPlace !== row.el) this.listEl.insertBefore(row.el, inPlace);
@@ -98,12 +101,14 @@ export class DeckListPane extends Component {
 		const name = head.createEl("a", { cls: "pokemon-decks-name", text: deck.name, href: "#" });
 		name.onclick = (e) => {
 			e.preventDefault();
-			openNote(this.plugin.app, deck.file);
+			openNote(this.plugin.app, row.deck.file);
 		};
-		const built = builtCheckbox(head, this.plugin, deck);
+		const built = builtCheckbox(head, this.plugin, deck.name, () => row.deck.file);
 		const edit = head.createEl("button", { text: "Edit", attr: { "aria-label": `Edit ${deck.name}` } });
-		edit.onclick = () => this.onEdit(deck);
-		return { el, built, result: el.createDiv({ cls: "pokemon-deck-summary", text: "Loading…" }) };
+		edit.onclick = () => this.onEdit(row.deck);
+		const result = el.createDiv({ cls: "pokemon-deck-summary", text: "Loading…" });
+		const row: DeckRow = { deck, el, built, result };
+		return row;
 	}
 
 	private showResult({ result }: DeckRow, deck: Deck, prices?: MissingPrices): void {

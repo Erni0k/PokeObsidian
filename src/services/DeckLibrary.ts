@@ -1,7 +1,7 @@
 import { debounce, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import { countDeck, Deck, DeckContents, LoadedDeck, OwnedCard } from "../deck";
-import { deckListsIn, isBuilt, sameList } from "../deckNote";
+import { deckListsIn, findDeck, isBuilt, sameList, SeenDeck } from "../deckNote";
 import { mapParallel } from "../parallel";
 
 /** Decks loaded at once; each makes several requests at a time itself. */
@@ -31,6 +31,8 @@ export interface DeckPlace {
 	file: TFile;
 	/** Position among the note's decks. */
 	index: number;
+	/** Finds the deck again after others in the note come or go. */
+	seen?: SeenDeck;
 }
 
 /** A deck in a note of the collection folder. */
@@ -43,6 +45,8 @@ export interface ListedDeck extends NamedDeck, DeckPlace {}
 export class DeckLibrary {
 	private plugin: PokemonCollectionPlugin;
 	private notes = new Map<TFile, NoteFacts>();
+	/** Whether the notes were read since the start or the last reset. */
+	private loaded = false;
 	/** Notes to read again. */
 	private changed = new Set<TFile>();
 	/** Whether decks or cards in a changed note turned out different since the listeners heard of it. */
@@ -90,9 +94,11 @@ export class DeckLibrary {
 		if (this.listeners.size && this.plugin.collection.getCandidateFiles().includes(file)) this.updateSoon();
 	}
 
-	/** Start over, for changed settings. */
+	/** Start over, for changed settings or a cleared cache. */
 	reset(): void {
 		this.notes.clear();
+		this.loaded = false;
+		this.contents.clear();
 		this.notifySoon();
 	}
 
@@ -116,9 +122,10 @@ export class DeckLibrary {
 	}
 
 	/** Compare a deck with the cards you own that no other built deck uses; null when the deck is gone. */
-	async count({ file, index }: DeckPlace): Promise<{ listed: ListedDeck; deck: Deck } | null> {
+	async count({ file, index, seen }: DeckPlace): Promise<{ listed: ListedDeck; deck: Deck } | null> {
 		const { decks, owned } = await this.load();
-		const listed = decks.find((d) => d.file === file && d.index === index);
+		const inNote = decks.filter((d) => d.file === file).sort((a, b) => a.index - b.index);
+		const listed = inNote[findDeck(inNote.map((d) => d.list), index, seen)];
 		return listed ? { listed, deck: await this.countAmong(decks, listed, owned) } : null;
 	}
 
@@ -173,9 +180,10 @@ export class DeckLibrary {
 				owned.push(...facts.owned);
 				for (const [index, list] of facts.lists.entries()) {
 					const name = index ? `${file.basename} (${index + 1})` : file.basename;
-					decks.push({ file, index, name, list, built: facts.built });
+					decks.push({ file, index, name, list, built: facts.built, seen: { list, decks: facts.lists.length } });
 				}
 			}
+			this.loaded = true;
 			const order = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true });
 			decks.sort((a, b) => order(a.name, b.name) || order(a.file.path, b.file.path));
 			return { decks, owned };
@@ -196,7 +204,8 @@ export class DeckLibrary {
 			this.changed.add(file);
 			return known ?? NO_FACTS;
 		}
-		if (changed && JSON.stringify(facts) !== JSON.stringify(known ?? NO_FACTS)) this.differs = true;
+		// A new note can be read here before Obsidian says that it changed.
+		if ((changed || this.loaded) && JSON.stringify(facts) !== JSON.stringify(known ?? NO_FACTS)) this.differs = true;
 		this.notes.set(file, facts);
 		return facts;
 	}

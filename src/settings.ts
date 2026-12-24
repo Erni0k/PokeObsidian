@@ -384,6 +384,7 @@ export class PokemonCollectionSettingTab extends PluginSettingTab {
 			.addButton((btn) => {
 				btn.setButtonText("Clear cache").onClick(async () => {
 					await this.plugin.cache.clearApiCache();
+					this.plugin.deckLibrary.reset();
 				});
 			});
 	}

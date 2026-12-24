@@ -66,6 +66,7 @@ export class DeckEditorPane extends Component {
 			return;
 		}
 		const { listed, deck } = counted;
+		this.place = listed;
 		this.head ??= this.createHead(listed);
 		this.head.title.setText(listed.name);
 		this.head.built.checked = listed.built;
@@ -90,7 +91,8 @@ export class DeckEditorPane extends Component {
 		const focused = deckEl.doc.activeElement;
 		const label = focused && deckEl.contains(focused) && labelOf(focused);
 		if (!focused || !label) return () => undefined;
-		const byKeyboard = focused.matches(":focus-visible");
+		// Older iOS doesn't know the selector, and throws.
+		const byKeyboard = CSS.supports("selector(:focus-visible)") && focused.matches(":focus-visible");
 		return () => {
 			const same = Array.from(deckEl.querySelectorAll("button")).find((b) => labelOf(b) === label);
 			if (same) same.focus();
@@ -103,7 +105,7 @@ export class DeckEditorPane extends Component {
 		const { plugin, headEl } = this;
 		const title = headEl.createEl("h3");
 		const actions = headEl.createDiv({ cls: "pokemon-collection-actions" });
-		const built = builtCheckbox(actions, plugin, listed);
+		const built = builtCheckbox(actions, plugin, listed.name, () => listed.file);
 		const note = actions.createEl("button", { text: "Open note" });
 		note.onclick = () => openNote(plugin.app, listed.file);
 		const addMissing = actions.createEl("button", { text: "Add missing to wishlist" });

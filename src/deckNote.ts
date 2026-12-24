@@ -63,6 +63,24 @@ export function deckIndexAt(content: string, from: number, to: number, list: str
 
 export const sameList = (a: string, b: string): boolean => a.trim() === b.trim();
 
+/** What was known of a deck when it was last read. */
+export interface SeenDeck {
+	list: string;
+	/** How many decks its note had. */
+	decks: number;
+}
+
+/**
+ * Where the deck that was number `index` is among a note's `lists` now, or -1
+ * if it is gone. While the note has as many decks as before, it is still that
+ * number: its list can have changed, and another deck can have the same one.
+ */
+export function findDeck(lists: string[], index: number, seen?: SeenDeck): number {
+	if (!seen || lists.length === seen.decks) return index < lists.length ? index : -1;
+	const isDeck = (list: string | undefined): boolean => list !== undefined && sameList(list, seen.list);
+	return isDeck(lists[index]) ? index : lists.findIndex(isDeck);
+}
+
 /** Edit one of a note's deck lists. Lines the edit doesn't change, and the rest of the note, stay as they are. */
 export function editDeckList(content: string, index: number, edit: (list: string) => string): string {
 	const lines = content.split("\n");

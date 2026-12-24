@@ -12,7 +12,7 @@ import {
 	setWithNumber,
 	tcgdexPrint,
 } from "../deckList";
-import { editDeckList, withBuilt } from "../deckNote";
+import { deckListsIn, editDeckList, findDeck, withBuilt } from "../deckNote";
 import { mapParallel, REQUESTS_AT_ONCE } from "../parallel";
 import { setAndNumber } from "../setAndNumber";
 import { defaultVariantForCard } from "../variants";
@@ -166,8 +166,8 @@ export class DeckEditor {
 		throw new Error("a deck list can't name its set and number");
 	}
 
-	private editList({ file, index }: DeckPlace, edit: (list: string) => string): Promise<void> {
-		return this.modify(file, (content) => editDeckList(content, index, edit));
+	private editList({ file, index, seen }: DeckPlace, edit: (list: string) => string): Promise<void> {
+		return this.modify(file, (content) => editDeckList(content, findDeck(deckListsIn(content), index, seen), edit));
 	}
 
 	private async modify(file: TFile, fn: (content: string) => string): Promise<void> {

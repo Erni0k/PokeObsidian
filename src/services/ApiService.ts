@@ -518,19 +518,12 @@ export class ApiService {
 		lang?: string
 	): Promise<TcgdexCardBrief[]> {
 		// Try direct set id first, then fall back to a name search.
-		const direct = await this.get<{ cards?: TcgdexCardBrief[] }>(
-			`/sets/${encodeURIComponent(setQuery)}`,
-			lang
-		);
+		const direct = await this.getSet(setQuery, lang);
 		if (direct?.cards?.length) return direct.cards;
 
 		const matches = await this.searchSets(setQuery, lang);
 		if (!matches.length) return [];
-		const full = await this.get<{ cards?: TcgdexCardBrief[] }>(
-			`/sets/${encodeURIComponent(matches[0].id)}`,
-			lang
-		);
-		return full?.cards ?? [];
+		return (await this.getSet(matches[0].id, lang))?.cards ?? [];
 	}
 
 	/**
