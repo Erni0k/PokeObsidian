@@ -76,6 +76,12 @@ export interface CollectionEntry {
 	key: CardKey;
 }
 
+/** A card on its way into a note, and how many copies to add. */
+export interface CardAdd {
+	entry: CollectionEntry;
+	qty: number;
+}
+
 /** Cached metadata for a card that is not stored in the Markdown table. */
 export interface CachedCardMeta {
 	id: string;

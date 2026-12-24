@@ -1,6 +1,6 @@
 # Adding cards
 
-There are five ways to add cards. All of them write to the **active note**, so open the note you want to add to first. They work in both Editing and Reading view.
+There are five ways to add cards. By default all of them write to the **active note**, so open the note you want to add to first; the plugin can also [pick the note for you](#which-note-cards-go-to). They work in both Editing and Reading view.
 
 | Method | Best for |
 | --- | --- |
@@ -78,7 +78,7 @@ sv7 055 JA
 
 If a set code isn't found in the line's language, the error tells you which language does have it (e.g. *it exists in JA (ステラミラクル): add JA to the line*), or suggests the zero-padded English id (`sv7` → `sv07`).
 
-Click **Add all**. Recognised cards are inserted together in one write. Lines that could not be resolved stay in the box with the reason, so you can fix and resubmit them.
+Click **Add all**. Recognised cards are inserted together, in one write per note. Lines that could not be resolved stay in the box with the reason, so you can fix and resubmit them.
 
 ## Manual cards
 
@@ -102,6 +102,27 @@ After you pick a card, the second window shows the card's set, number, rarity an
 ### How duplicates are handled
 
 A row is identified by **card + variant + condition + grade**. Adding the same combination again increases that row's quantity (and refreshes its price). A different variant, condition or grade gets its own row — so a Near Mint and a Lightly Played copy of the same card are tracked separately.
+
+## Which note cards go to
+
+The **Where new cards go** setting decides which note new cards are added to. It applies to all five ways of adding cards.
+
+| Option | A Common card from *Destined Rivals* goes to |
+| --- | --- |
+| **Open note** (default) | The note you have open |
+| **By rarity** | `Pokemon/Common.md` |
+| **By set** | `Pokemon/Destined Rivals.md` |
+| **By set and rarity** | `Pokemon/Destined Rivals/Common.md` |
+| **Custom path** | Your own path, e.g. `Cards/{set} - {rarity}` → `Pokemon/Cards/Destined Rivals - Common.md` |
+
+With every option except *Open note*:
+
+- You don't need to have a note open. If the open note is a [wishlist or trade list](lists.md), the card is added to that list instead.
+- Notes and folders are created inside the *Collection folder* when they don't exist yet. Characters that file names can't contain are left out.
+- Different spellings and translations of a rarity share one note: *Rare Holo*, *Holo Rare* and the German *Holografisch Selten* all go to *Holo Rare*. Set names are used as they appear in the table, so the same set in another language gets its own note.
+- *Unsorted* takes the place of a missing rarity or set. Manual cards have no rarity, so sorting by rarity puts them in *Unsorted*.
+
+Changing the setting affects new cards only; cards already in your notes stay where they are.
 
 ## Languages
 

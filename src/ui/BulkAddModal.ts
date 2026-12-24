@@ -1,6 +1,6 @@
 import { ButtonComponent, Modal, Setting } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
-import type { CollectionEntry } from "../types";
+import type { CardAdd } from "../types";
 import { buildEntryFromCard } from "./buildEntry";
 import { baseType, resolveVariant, variantOptions } from "../variants";
 import { extractConditionGrade } from "../condition";
@@ -14,14 +14,13 @@ const LANG_TOKEN = new RegExp(
 	"i"
 );
 
-export interface BulkItem {
-	entry: CollectionEntry;
-	qty: number;
+interface BulkItem extends CardAdd {
 	/** Set when the typed variant isn't one this card has (kept as custom). */
 	warning?: string;
 }
 
-export type BulkResolvedCallback = (items: BulkItem[]) => void | Promise<void>;
+/** Adds the resolved cards; returns the ones that were written to a note. */
+export type BulkResolvedCallback = (items: CardAdd[]) => Promise<CardAdd[]>;
 
 /** One parsed list line. */
 export interface BulkLine {
@@ -163,7 +162,8 @@ export class BulkAddModal extends Modal {
 
 		this.busy = true;
 		this.addButton?.setDisabled(true);
-		const items: BulkItem[] = [];
+		const resolved: { line: string; item: BulkItem }[] = [];
+		const added: BulkItem[] = [];
 		const failures: Failure[] = [];
 		try {
 			for (let i = 0; i < lines.length; i++) {
@@ -177,19 +177,23 @@ export class BulkAddModal extends Modal {
 				try {
 					const res = await this.resolve(parsed, parsed.lang ?? lang);
 					if ("reason" in res) failures.push({ line, reason: res.reason });
-					else items.push(res);
+					else resolved.push({ line, item: res });
 				} catch (err) {
 					console.error("[pokemon-collection] bulk line failed", line, err);
 					failures.push({ line, reason: "network error" });
 				}
 			}
-			if (items.length) await this.onResolved(items);
+			const written = new Set(await this.onResolved(resolved.map((r) => r.item)));
+			for (const { line, item } of resolved) {
+				if (written.has(item)) added.push(item);
+				else failures.push({ line, reason: "could not add to the note" });
+			}
 		} finally {
 			this.busy = false;
 			this.addButton?.setDisabled(false);
 		}
 
-		this.report(status, items, failures);
+		this.report(status, added, failures);
 		// Leave only the failed lines in the box, ready to fix and retry.
 		this.text = failures.map((f) => f.line).join("\n");
 		this.textarea.value = this.text;
@@ -208,7 +212,7 @@ export class BulkAddModal extends Modal {
 		}
 		if (!failures.length) return;
 		status.createDiv({
-			text: `${failures.length} line(s) not recognized (left in the box above):`,
+			text: `${failures.length} line(s) not added (left in the box above):`,
 			cls: "pokemon-collection-error",
 		});
 		const ul = status.createEl("ul");

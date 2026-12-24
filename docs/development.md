@@ -46,11 +46,14 @@ src/
   types.ts                    Data models and TCGdex response shapes
   settings.ts                 Settings and the settings tab
   commands.ts                 Command registration and implementations
+  cardLayout.ts               "Where new cards go": layouts and the note a card belongs in
   cardmarket.ts               Cardmarket URL building, slugging and link parsing
   condition.ts                Conditions, grades and their parsing
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
+  notes.ts                    Safe note names, creating notes and folders
   priceHistory.ts             Price change calculations
+  rarity.ts                   Groups rarity spellings and translations
   variants.ts                 Variant options, defaults and matching
   parser/
     MarkdownParser.ts         Reads, writes and sorts the collection table
@@ -68,6 +71,7 @@ src/
     AddByLinkModal.ts         Cardmarket link entry
     ManualAddModal.ts         Manual card entry
     BulkAddModal.ts           Bulk add
+    addedMessage.ts           "Added … to …" message
     buildEntry.ts             Shared "card → table row" logic
     SetSuggest.ts             Set autocomplete
     SortModal.ts              Sort field and direction picker

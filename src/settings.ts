@@ -10,6 +10,13 @@ import {
 	CONDITIONS,
 	DEFAULT_CONDITION_MULTIPLIERS,
 } from "./condition";
+import {
+	CARD_LAYOUTS,
+	CardLayout,
+	cardNoteName,
+	DEFAULT_CARD_TEMPLATE,
+	layoutTemplate,
+} from "./cardLayout";
 
 /** Languages supported by the TCGdex API. */
 export const SUPPORTED_LANGUAGES = [
@@ -62,6 +69,10 @@ export interface PokemonCollectionSettings {
 	imageColumn: boolean;
 	/** Folder scanned by the dashboard for collection notes. */
 	collectionFolder: string;
+	/** Which note new cards are added to. */
+	cardLayout: CardLayout;
+	/** Note path template of the "custom" layout, e.g. "{set}/{rarity}". */
+	cardTemplate: string;
 	/** Keep collection tables sorted automatically after every change. */
 	autoSort: boolean;
 	/** Field used for auto-sorting. */
@@ -85,6 +96,8 @@ export const DEFAULT_SETTINGS: PokemonCollectionSettings = {
 	enableImagePreviews: false,
 	imageColumn: true,
 	collectionFolder: "Pokemon",
+	cardLayout: "open-note",
+	cardTemplate: DEFAULT_CARD_TEMPLATE,
 	autoSort: false,
 	autoSortField: "name",
 	autoSortDirection: "asc",
@@ -168,6 +181,8 @@ export class PokemonCollectionSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					});
 			});
+
+		this.addCardLayoutSettings(containerEl);
 
 		new Setting(containerEl)
 			.setName("Keep table sorted")
@@ -371,5 +386,49 @@ export class PokemonCollectionSettingTab extends PluginSettingTab {
 					await this.plugin.cache.clearApiCache();
 				});
 			});
+	}
+
+	private addCardLayoutSettings(containerEl: HTMLElement): void {
+		const { settings } = this.plugin;
+		const layoutSetting = new Setting(containerEl).setName("Where new cards go");
+		const templateSetting = new Setting(containerEl).setName("Note path");
+
+		const refresh = (): void => {
+			const template = layoutTemplate(settings);
+			const custom = settings.cardLayout === "custom";
+			templateSetting.settingEl.toggle(custom);
+			if (template === null) {
+				layoutSetting.setDesc("Cards are added to the note you have open.");
+				return;
+			}
+			const example = `e.g. "${cardNoteName(template, { setName: "Destined Rivals", rarity: "Common" })}"`;
+			// The custom example sits next to the field, so this row stays put while typing.
+			layoutSetting.setDesc(
+				`Each card is added to a note in the collection folder${custom ? "" : `, ${example}`}. Missing notes are created. If a wishlist or trade list is open, cards go there instead.`
+			);
+			templateSetting.setDesc(`Use {set} and {rarity}. A slash makes a folder, ${example}.`);
+		};
+
+		layoutSetting.addDropdown((dd) => {
+			for (const [layout, { label }] of Object.entries(CARD_LAYOUTS)) {
+				dd.addOption(layout, label);
+			}
+			dd.setValue(settings.cardLayout).onChange(async (value) => {
+				settings.cardLayout = value as CardLayout;
+				refresh();
+				await this.plugin.saveSettings();
+			});
+		});
+		templateSetting.addText((text) => {
+			text
+				.setPlaceholder(DEFAULT_CARD_TEMPLATE)
+				.setValue(settings.cardTemplate)
+				.onChange(async (value) => {
+					settings.cardTemplate = value.trim();
+					refresh();
+					await this.plugin.saveSettings();
+				});
+		});
+		refresh();
 	}
 }

@@ -20,6 +20,7 @@ Card data, images and prices come from the free, open [TCGdex API](https://tcgde
 
 - **Your data stays Markdown.** Every collection is an ordinary table in an ordinary note. Edit it by hand, sync it, version it — the plugin only touches the region between its own markers.
 - **Fast card entry.** Search by name, jump straight to a card with its set code and number (`DRI 062`), paste a Cardmarket link, or bulk-add a whole list in one go — even mixing languages (`sv7 055 JA`).
+- **Notes that fill themselves.** Add cards to the note you have open, or let the plugin sort them into notes by rarity, by set or by your own path.
 - **Real variants.** Only the printings a card actually has are offered (Normal, Reverse Holo, Holo, 1st Edition, Shadowless, stamped, jumbo …), plus free-text custom variants.
 - **Market prices.** Cardmarket (EUR) or TCGplayer (USD), priced per variant and adjusted for condition. Graded slabs (PSA, CGC, BGS …) keep your own price.
 - **Set completion.** Regular and master-set progress, the missing cards and the cost to complete.

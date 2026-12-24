@@ -156,7 +156,6 @@ export class ManualAddModal extends Modal {
 		};
 
 		this.onConfirm(entry, this.quantity);
-		new Notice(`Added ${entry.quantity}× ${name} (manual).`);
 		this.close();
 	}
 }

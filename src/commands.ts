@@ -1,11 +1,11 @@
 import { Editor, MarkdownView, Notice, TFile } from "obsidian";
 import type PokemonCollectionPlugin from "./main";
-import type { CardKey, CollectionEntry } from "./types";
+import type { CardAdd, CardKey, CollectionEntry } from "./types";
 import { CardSearchModal } from "./ui/CardSearchModal";
 import { SortModal } from "./ui/SortModal";
 import { AddByLinkModal } from "./ui/AddByLinkModal";
 import { ManualAddModal } from "./ui/ManualAddModal";
-import { BulkAddModal, BulkItem } from "./ui/BulkAddModal";
+import { BulkAddModal } from "./ui/BulkAddModal";
 import { SetChoice, SetCompletionModal } from "./ui/SetCompletionModal";
 import {
 	CreateListNoteModal,
@@ -18,13 +18,23 @@ import { CsvImportModal, ExportScopeModal, ImportOutcome, ImportPlan } from "./u
 import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
 import { toCsv } from "./csv";
 import { formatMoney } from "./currency";
+import { cardNotePath, layoutTemplate } from "./cardLayout";
+import { createNote, ensureFolder, findNote, safeNoteName } from "./notes";
+import { addedMessage } from "./ui/addedMessage";
 import type { CardSearchQuery } from "./services/ApiService";
+
+/** Queue a card for the note at `path`. */
+function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd): void {
+	const cards = byNote.get(path);
+	if (cards) cards.push(card);
+	else byNote.set(path, [card]);
+}
 
 /** Registers all plugin commands and holds their implementations. */
 export class CommandController {
 	private plugin: PokemonCollectionPlugin;
 	/** Serializes note writes so rapid adds (continuous / bulk) never interleave. */
-	private writeQueue: Promise<void> = Promise.resolve();
+	private writeQueue: Promise<unknown> = Promise.resolve();
 	/** The running "update all prices", so a second click doesn't start another. */
 	private priceUpdate: Promise<void> | null = null;
 
@@ -194,13 +204,7 @@ export class CommandController {
 
 		let file = vault.getAbstractFileByPath(path);
 		if (!(file instanceof TFile)) {
-			if (folder && !vault.getAbstractFileByPath(folder)) {
-				try {
-					await vault.createFolder(folder);
-				} catch {
-					/* folder may already exist */
-				}
-			}
+			await ensureFolder(vault, folder);
 			const content =
 				"# Pokémon Collection Dashboard\n\n```pokemon-dashboard\n```\n";
 			file = await vault.create(path, content);
@@ -219,25 +223,12 @@ export class CommandController {
 		const preferred = this.plugin.settings.preferredLanguage || "en";
 		const tag = [choice.code ?? choice.setId];
 		if (choice.lang !== preferred) tag.push(choice.lang.toUpperCase());
-		const safe = `${choice.name} (${tag.join(", ")})`
-			.replace(/[\\/:*?"<>|#^[\]]/g, " ")
-			.replace(/\s+/g, " ")
-			.trim();
+		const safe = safeNoteName(`${choice.name} (${tag.join(", ")})`);
 		const path = `${folder}/${safe}.md`;
 
 		let file = vault.getAbstractFileByPath(path);
 		if (!(file instanceof TFile)) {
-			let acc = "";
-			for (const part of folder.split("/")) {
-				acc = acc ? `${acc}/${part}` : part;
-				if (!vault.getAbstractFileByPath(acc)) {
-					try {
-						await vault.createFolder(acc);
-					} catch {
-						/* may already exist */
-					}
-				}
-			}
+			await ensureFolder(vault, folder);
 			const lines = [choice.code ?? choice.setId];
 			if (choice.lang !== preferred) lines.push(`lang: ${choice.lang}`);
 			const title = choice.code ? `${choice.name} (${choice.code})` : choice.name;
@@ -375,7 +366,7 @@ export class CommandController {
 	private async createListNote(type: ListType, name: string): Promise<TFile | null> {
 		const vault = this.plugin.app.vault;
 		const folder = this.plugin.settings.collectionFolder.trim();
-		const safe = name.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim();
+		const safe = safeNoteName(name);
 		if (!safe) return null;
 		const path = `${folder ? `${folder}/` : ""}${safe}.md`;
 
@@ -384,13 +375,7 @@ export class CommandController {
 			new Notice(`${safe} already exists — opening it.`);
 			return existing;
 		}
-		if (folder && !vault.getAbstractFileByPath(folder)) {
-			try {
-				await vault.createFolder(folder);
-			} catch {
-				/* may already exist */
-			}
-		}
+		await ensureFolder(vault, folder);
 		const content = `---\npokemon-list: ${type}\n---\n\n# ${safe}\n\n${this.plugin.markdown.renderSection([])}\n`;
 		return vault.create(path, content);
 	}
@@ -445,17 +430,7 @@ export class CommandController {
 		const vault = this.plugin.app.vault;
 		const root = this.plugin.settings.collectionFolder.trim();
 		const folder = `${root ? `${root}/` : ""}Exports`;
-		let acc = "";
-		for (const part of folder.split("/")) {
-			acc = acc ? `${acc}/${part}` : part;
-			if (!vault.getAbstractFileByPath(acc)) {
-				try {
-					await vault.createFolder(acc);
-				} catch {
-					/* may already exist */
-				}
-			}
-		}
+		await ensureFolder(vault, folder);
 		const d = new Date();
 		const pad = (n: number): string => String(n).padStart(2, "0");
 		const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -503,193 +478,151 @@ export class CommandController {
 	private async runImport(plan: ImportPlan): Promise<ImportOutcome> {
 		const csv = this.plugin.csvImport;
 		const exact = plan.presetId === "ours";
-		const byNote = new Map<string, BulkItem[]>();
-		const add = (path: string, entry: CollectionEntry): void => {
-			const list = byNote.get(path) ?? [];
-			list.push({ entry, qty: entry.quantity });
-			byNote.set(path, list);
+		const byNote = new Map<string, CardAdd[]>();
+		const manual = new Set<CardAdd>();
+		const add = (note: string, entry: CollectionEntry, isManual: boolean): void => {
+			const path =
+				plan.original && note ? (note.endsWith(".md") ? note : `${note}.md`) : plan.target.path;
+			const card = { entry, qty: entry.quantity };
+			if (isManual) manual.add(card);
+			addToNote(byNote, path, card);
 		};
-		const pathFor = (note: string): string =>
-			plan.original && note ? (note.endsWith(".md") ? note : `${note}.md`) : plan.target.path;
 
-		let manual = 0;
 		for (const r of plan.result.resolved) {
-			const entry = await csv.entryFor(r, plan.presetId);
-			if (r.method === "manual-id") manual++;
-			add(pathFor(r.fields.note), entry);
+			add(r.fields.note, await csv.entryFor(r, plan.presetId), r.method === "manual-id");
 		}
 		if (plan.unresolved === "manual") {
 			for (const u of plan.result.unresolved) {
 				if (!u.fields.name) continue;
 				const keepId = exact && u.fields.id ? u.fields.id : undefined;
-				add(pathFor(u.fields.note), await csv.manualEntry(u.fields, plan.presetId, keepId));
-				manual++;
+				add(u.fields.note, await csv.manualEntry(u.fields, plan.presetId, keepId), true);
 			}
 		}
 
-		const vault = this.plugin.app.vault;
-		let added = 0;
-		for (const [path, items] of byNote) {
-			let file = vault.getAbstractFileByPath(path);
-			if (!(file instanceof TFile)) {
-				const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-				let acc = "";
-				for (const part of dir ? dir.split("/") : []) {
-					acc = acc ? `${acc}/${part}` : part;
-					if (!vault.getAbstractFileByPath(acc)) {
-						try {
-							await vault.createFolder(acc);
-						} catch {
-							/* may already exist */
-						}
-					}
-				}
-				file = await vault.create(path, "");
-			}
-			if (file instanceof TFile) {
-				await this.insertEntries(file, items);
-				added += items.length;
-			}
-		}
-		return { added, manual, notes: byNote.size };
+		const written = await this.insertByNote(byNote);
+		return {
+			added: written.cards.length,
+			manual: written.cards.filter((c) => manual.has(c)).length,
+			notes: written.paths.length,
+		};
 	}
 
 	// --- Add card -----------------------------------------------------------
 
 	private addCard(): void {
-		const file = this.plugin.app.workspace.getActiveFile();
-		if (!file || file.extension !== "md") {
-			new Notice("Open a note first to add a card into it.");
-			return;
-		}
-
-		new CardSearchModal(this.plugin, (entry, addQty) => {
-			void this.insertEntry(file, entry, addQty);
-		}).open();
-	}
-
-	private addCardManually(): void {
-		const file = this.plugin.app.workspace.getActiveFile();
-		if (!file || file.extension !== "md") {
-			new Notice("Open a note first to add a card into it.");
-			return;
-		}
-		new ManualAddModal(this.plugin, (entry, addQty) =>
-			void this.insertEntry(file, entry, addQty)
-		).open();
-	}
-
-	private bulkAdd(): void {
-		const file = this.plugin.app.workspace.getActiveFile();
-		if (!file || file.extension !== "md") {
-			new Notice("Open a note first to add cards into it.");
-			return;
-		}
-		new BulkAddModal(this.plugin, (items) =>
-			this.insertEntries(file, items)
-		).open();
-	}
-
-	/** Run a note write after any write already in progress. */
-	private enqueueWrite(task: () => Promise<void>): Promise<void> {
-		const next = this.writeQueue.then(task, task);
-		this.writeQueue = next.catch(() => undefined);
-		return next;
-	}
-
-	/** Insert many resolved cards into `file` in a single read/modify/write. */
-	private insertEntries(file: TFile, items: BulkItem[]): Promise<void> {
-		if (!items.length) return Promise.resolve();
-		return this.enqueueWrite(() => this.writeEntries(file, items));
-	}
-
-	private async writeEntries(file: TFile, items: BulkItem[]): Promise<void> {
-		try {
-			const apply = (content: string): string => {
-				let c = content;
-				for (const it of items) c = this.withEntry(c, it.entry, it.qty);
-				return c;
-			};
-			const view =
-				this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
-			const editor =
-				view && view.file === file && view.getMode() === "source"
-					? view.editor
-					: null;
-			if (editor) {
-				this.setEditorValue(editor, apply(editor.getValue()));
-			} else {
-				await this.plugin.app.vault.process(file, apply);
-			}
-		} catch (err) {
-			console.error("[pokemon-collection] bulk insert failed", err);
-			new Notice(
-				`Could not write cards: ${
-					err instanceof Error ? err.message : String(err)
-				}`
-			);
-		}
+		const add = this.cardAdder();
+		if (!add) return;
+		new CardSearchModal(this.plugin, (entry, qty) => void add([{ entry, qty }])).open();
 	}
 
 	private addCardFromLink(): void {
-		const file = this.plugin.app.workspace.getActiveFile();
-		if (!file || file.extension !== "md") {
-			new Notice("Open a note first to add a card into it.");
-			return;
-		}
-
+		const add = this.cardAdder();
+		if (!add) return;
 		new AddByLinkModal(this.plugin, (query: CardSearchQuery) => {
 			new CardSearchModal(
 				this.plugin,
-				(entry, addQty) => void this.insertEntry(file, entry, addQty),
+				(entry, qty) => void add([{ entry, qty }]),
 				query
 			).open();
 		}).open();
 	}
 
-	/**
-	 * Insert a card into `file`. Uses the live editor when the file is open in
-	 * an editing mode (preserves cursor + unsaved buffer); otherwise (e.g.
-	 * Reading view) writes the file on disk so it works in every mode.
-	 */
-	private insertEntry(
-		file: TFile,
-		entry: CollectionEntry,
-		addQty: number
-	): Promise<void> {
-		return this.enqueueWrite(() => this.writeEntry(file, entry, addQty));
+	private addCardManually(): void {
+		const add = this.cardAdder();
+		if (!add) return;
+		new ManualAddModal(this.plugin, (entry, qty) => void add([{ entry, qty }])).open();
 	}
 
-	private async writeEntry(
-		file: TFile,
-		entry: CollectionEntry,
-		addQty: number
-	): Promise<void> {
-		try {
-			const view =
-				this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
-			const editor =
-				view && view.file === file && view.getMode() === "source"
-					? view.editor
-					: null;
+	private bulkAdd(): void {
+		const add = this.cardAdder();
+		if (add) new BulkAddModal(this.plugin, add).open();
+	}
 
-			if (editor) {
-				const content = editor.getValue();
-				const next = this.withEntry(content, entry, addQty);
-				this.setEditorValue(editor, next);
-			} else {
-				await this.plugin.app.vault.process(file, (content) =>
-					this.withEntry(content, entry, addQty)
-				);
-			}
-		} catch (err) {
-			console.error("[pokemon-collection] failed to insert card", err);
+	/**
+	 * Adds cards to the open note, or to the notes picked by the "Where new
+	 * cards go" layout (an open wishlist or trade list still gets them all).
+	 * Null, after a notice, if a note has to be open and none is.
+	 */
+	private cardAdder(): ((cards: CardAdd[]) => Promise<CardAdd[]>) | null {
+		const { app, cache, collection, markdown, settings } = this.plugin;
+		const active = app.workspace.getActiveFile();
+		const note = active?.extension === "md" ? active : null;
+		const template = layoutTemplate(settings);
+		if (note && (template === null || collection.listTypeOf(note) !== "collection")) {
+			return (cards) => this.addCards(cards, () => note.path);
+		}
+		if (template === null) {
+			new Notice('Open a note first, or change "Where new cards go" in the settings.');
+			return null;
+		}
+		return (cards) =>
+			this.addCards(cards, (entry) =>
+				cardNotePath(settings.collectionFolder, template, {
+					setName: entry.setName,
+					rarity: cache.getMeta(markdown.printingKey(entry))?.rarity,
+				})
+			);
+	}
+
+	/** Add cards to their notes and say where they went. Returns the cards that were written. */
+	private async addCards(
+		cards: CardAdd[],
+		pathFor: (entry: CollectionEntry) => string
+	): Promise<CardAdd[]> {
+		const byNote = new Map<string, CardAdd[]>();
+		for (const card of cards) addToNote(byNote, pathFor(card.entry), card);
+		const written = await this.insertByNote(byNote);
+		if (written.cards.length) {
 			new Notice(
-				`Could not write card to note: ${
-					err instanceof Error ? err.message : String(err)
-				}`
+				addedMessage(written.cards, written.paths),
+				written.paths.length > 1 ? 8000 : undefined
 			);
 		}
+		return written.cards;
+	}
+
+	/** Run a note write after any write already in progress. */
+	private enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+		const next = this.writeQueue.then(task, task);
+		this.writeQueue = next.catch(() => undefined);
+		return next;
+	}
+
+	/** Insert cards into their notes. Returns the cards and notes that were written. */
+	private async insertByNote(
+		byNote: Map<string, CardAdd[]>
+	): Promise<{ cards: CardAdd[]; paths: string[] }> {
+		const written: { cards: CardAdd[]; paths: string[] } = { cards: [], paths: [] };
+		for (const [path, cards] of byNote) {
+			if (!(await this.insertCards(path, cards))) continue;
+			written.cards.push(...cards);
+			written.paths.push(path);
+		}
+		return written;
+	}
+
+	/**
+	 * Insert cards into the note at `path` (created if missing) in a single
+	 * write. Returns whether it worked; a failure is reported in a notice.
+	 */
+	private insertCards(path: string, cards: CardAdd[]): Promise<boolean> {
+		return this.enqueueWrite(async () => {
+			try {
+				const { vault } = this.plugin.app;
+				const insert = (content: string): string =>
+					cards.reduce((c, card) => this.withEntry(c, card.entry, card.qty), content);
+				const note = findNote(vault, path);
+				if (note) await this.modifyNote(note, insert);
+				else await createNote(vault, path, insert(""));
+				return true;
+			} catch (err) {
+				console.error("[pokemon-collection] failed to insert cards", err);
+				new Notice(
+					`Could not add cards to ${path.replace(/\.md$/, "")}: ${err instanceof Error ? err.message : String(err)}`
+				);
+				return false;
+			}
+		});
 	}
 
 	/** Return `content` with the card upserted into its collection section. */

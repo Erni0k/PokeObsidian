@@ -22,6 +22,8 @@ All settings are described in [Settings](settings.md).
 
 Create a note inside your collection folder, for example `Pokemon/Binder 1.md`. A collection note is a normal note — you can write anything around the table. You can split your collection across as many notes as you like (one per binder, per set, per box …); the dashboard adds them all up.
 
+To have the plugin create and pick notes for you, by rarity or by set, change [**Where new cards go**](adding-cards.md#which-note-cards-go-to) and skip this step.
+
 ## 4. Add your first card
 
 1. Open the note and run **Add card** from the command palette (`Ctrl/Cmd + P`).

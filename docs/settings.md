@@ -10,6 +10,8 @@ Open **Settings → Pokemon Collection Manager**.
 | **Price source** | Cardmarket (EUR) | *Cardmarket (EUR)* or *TCGplayer (USD)*. After switching, run **Update all collection prices**. → [Prices](prices.md#price-sources) |
 | **Stale price after (days)** | `7` | Prices older than this are highlighted in tables, the dashboard and the gallery. |
 | **Collection folder** | `Pokemon` | Folder scanned for collection notes by the dashboard, "Update all collection prices", folder galleries and CSV export. Blank = the whole vault. New dashboard, set, list and export files are created here. |
+| **Where new cards go** | Open note | Which note new cards are added to: the open note, or a note in the collection folder picked by rarity, set, both, or a custom path. → [Which note cards go to](adding-cards.md#which-note-cards-go-to) |
+| **Note path** | `{set}/{rarity}` | Shown for *Custom path*. The path inside the collection folder; `{set}` and `{rarity}` are filled in per card and `/` makes a folder. |
 
 ## Tables
 

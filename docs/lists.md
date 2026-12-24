@@ -20,6 +20,8 @@ pokemon-list: wishlist
 
 The fastest way to create one is **Create wishlist / trade note**: pick the type and a name, and the plugin creates the note with the frontmatter and an empty table in your collection folder.
 
+To add cards to a list, open it and use any of the [add commands](adding-cards.md). An open wishlist or trade list always receives the cards, whatever *Where new cards go* is set to.
+
 ## How lists are counted
 
 - The dashboard's statistics and charts, the value snapshot and the gallery in `folder` mode count only **collection** notes.

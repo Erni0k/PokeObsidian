@@ -256,8 +256,6 @@ export class VariantSelectorModal extends Modal {
 		);
 
 		this.onConfirm(entry, this.quantity);
-		const extra = entry.grade ? `, ${entry.grade}` : entry.condition !== "NM" ? `, ${entry.condition}` : "";
-		new Notice(`Added ${entry.quantity}× ${entry.name} (${variant}${extra}).`);
 		this.close();
 	}
 }
