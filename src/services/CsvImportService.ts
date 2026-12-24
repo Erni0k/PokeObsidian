@@ -7,7 +7,7 @@ import { normalizeCondition, normalizeGrade, parseCondition } from "../condition
 import { baseType, defaultVariantForCard, resolveVariant, variantOptions } from "../variants";
 import { englishVariant } from "../variantNames";
 import { sameNumber } from "./ApiService";
-import { buildEntryFromCard } from "../ui/buildEntry";
+import { buildEntryFromCard } from "./buildEntry";
 import { langLabel } from "../language";
 
 /** Columns of our own export, in order. */

@@ -24,7 +24,7 @@ Card data, images and prices come from the free, open [TCGdex API](https://tcgde
 - **Real variants.** Only the printings a card actually has are offered (Normal, Reverse Holo, Holo, 1st Edition, Shadowless, stamped, jumbo …), plus free-text custom variants.
 - **Market prices.** Cardmarket (EUR) or TCGplayer (USD), priced per variant and adjusted for condition. Graded slabs (PSA, CGC, BGS …) keep your own price.
 - **Set completion.** Regular and master-set progress, the missing cards and the cost to complete.
-- **Decks.** Paste a list from Pokémon TCG Live to see which cards you own, counting reprints from other sets, and what the missing ones cost.
+- **Decks.** Paste a list from Pokémon TCG Live to see which cards you own, counting reprints from other sets, and what the missing ones cost. The Decks view lists all your decks, edits them, reserves the cards of the ones you have built and adds missing cards to a wishlist.
 - **Dashboard, gallery and price history.** Collection value over time, most valuable cards, biggest movers, breakdowns by set, rarity and condition, a binder view and per-card price charts.
 - **Wishlist and trade lists.** Separate lists with their own totals, spare-copy detection and one-step moves into your collection.
 - **CSV import and export.** Round-trips your own exports and reads Collectr, TCGplayer and Cardmarket files.
@@ -67,7 +67,7 @@ The full walkthrough is in **[Getting started](docs/getting-started.md)**.
 | [Dashboard](docs/dashboard.md) | The `pokemon-dashboard` block: statistics and charts |
 | [Set completion](docs/set-completion.md) | The `pokemon-set` block: regular and master sets, missing cards, cost to complete |
 | [Gallery and binder](docs/gallery.md) | The `pokemon-gallery` block: card grid and 3×3 binder pages |
-| [Decks](docs/decks.md) | The `pokemon-deck` block: which cards of a deck list you own and which are missing |
+| [Decks](docs/decks.md) | The `pokemon-deck` block and the Decks view: which cards of a deck you own, built decks, missing cards |
 | [Wishlist and trade lists](docs/lists.md) | List types, moving cards, trade candidates |
 | [CSV import and export](docs/csv.md) | Export format, supported apps, column mapping |
 | [Commands](docs/commands.md) | Every command at a glance |

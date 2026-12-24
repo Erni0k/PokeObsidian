@@ -6,13 +6,15 @@ import { safeNoteName } from "../notes";
 /** Asks for the name of a deck and, if there is one, its list. */
 export class CreateDeckModal extends Modal {
 	private plugin: PokemonCollectionPlugin;
+	private onCreated: (file: TFile) => void;
 	private name = "";
 	private list = "";
 	private busy = false;
 
-	constructor(plugin: PokemonCollectionPlugin) {
+	constructor(plugin: PokemonCollectionPlugin, onCreated: (file: TFile) => void) {
 		super(plugin.app);
 		this.plugin = plugin;
+		this.onCreated = onCreated;
 	}
 
 	onOpen(): void {
@@ -66,7 +68,7 @@ export class CreateDeckModal extends Modal {
 			this.busy = false;
 		}
 		this.close();
-		await this.app.workspace.getLeaf(true).openFile(file);
+		this.onCreated(file);
 	}
 
 	onClose(): void {

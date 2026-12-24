@@ -1,7 +1,7 @@
 import { ButtonComponent, Modal, Setting } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CardAdd } from "../types";
-import { buildEntryFromCard } from "./buildEntry";
+import { buildEntryFromCard } from "../services/buildEntry";
 import { baseType, resolveVariant, variantOptions } from "../variants";
 import { extractConditionGrade } from "../condition";
 import { SUPPORTED_LANGUAGES } from "../settings";

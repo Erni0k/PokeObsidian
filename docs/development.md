@@ -51,16 +51,18 @@ src/
   condition.ts                Conditions, grades and their parsing
   currency.ts                 Currency symbols, money parsing and formatting, "updated X ago"
   csv.ts                      CSV reader/writer (RFC 4180, delimiter detection)
-  deck.ts                     Counts owned and missing cards of a deck, deck rules
-  deckList.ts                 Reads deck lists from TCG Live and PokemonCard.io
+  deck.ts                     Counts owned, reserved and missing cards of decks, deck rules
+  deckList.ts                 Reads and edits deck lists from TCG Live and PokemonCard.io
+  deckNote.ts                 Finds and edits the deck blocks of a note, "built" property
   errors.ts                   Text of a thrown error
   gameText.ts                 Whether two cards work the same in play
   language.ts                 Language names and labels
-  notes.ts                    Safe note names, creating notes and folders
+  notes.ts                    Safe note names, note properties, creating notes and folders
   parallel.ts                 Runs a limited number of requests at once
   priceHistory.ts             Price change calculations
   rarity.ts                   Groups rarity spellings and translations
   rows.ts                     Which rows are the same card, taking rows out of a table
+  setAndNumber.ts             Reads "DRI 062" in a search
   variantNames.ts             English names for TCGdex's translated variants
   variants.ts                 Variant options, defaults and matching
   parser/
@@ -74,9 +76,12 @@ src/
     SetCompletionService.ts   Set snapshots and completion calculation
     CsvImportService.ts       CSV formats, column mapping and row resolution
     NoteWriter.ts             Queued note writes, through the open editor or on disk
+    buildEntry.ts             Shared "card → table row" logic
     CollectionOrganizer.ts    "Organize collection": plans and carries out the moves
     CardEquivalenceService.ts Every version of a card that works the same in play
     DeckService.ts            Looks up and prices the cards of a deck list, creates deck notes
+    DeckLibrary.ts            Every deck in the collection folder, counted together
+    DeckEditor.ts             Card search and changes of deck notes, missing cards to a wishlist
   ui/
     CardSearchModal.ts        Search step of "Add card"
     VariantSelectorModal.ts   Variant, condition, grade, quantity and price step
@@ -84,7 +89,6 @@ src/
     ManualAddModal.ts         Manual card entry
     BulkAddModal.ts           Bulk add
     addedMessage.ts           "Added … to …" message
-    buildEntry.ts             Shared "card → table row" logic
     SetSuggest.ts             Set autocomplete
     SortModal.ts              Sort field and direction picker
     tableSort.ts              Clickable headers and price tooltips in Reading view
@@ -94,9 +98,17 @@ src/
     SetCompletionModal.ts     "Show set completion" dialog
     GalleryBlock.ts           pokemon-gallery block
     DeckBlock.ts              pokemon-deck block
+    deckRenderer.ts           Draws a deck, for the block and the Decks view
+    DecksView.ts              Decks view: the list or the editor
+    DeckListPane.ts           Decks view: every deck
+    DeckEditorPane.ts         Decks view: editor of one deck
+    DeckCardSearch.ts         Card search of the deck editor
+    DeckDrawing.ts            Redraws decks when they change, shows errors
+    deckControls.ts           "Built" checkbox, "Add missing to wishlist"
     CreateDeckModal.ts        "Create deck" dialog
     CardHistory.ts            pokemon-card block and price history modal
     ListModals.ts             List note, trade candidate and note picker dialogs
+    listNotes.ts              Creates and picks wishlist and trade notes
     CsvModals.ts              Export scope and import dialogs
     OrganizeModal.ts          "Organize collection" preview and result
     charts.ts                 Chart.js wrappers

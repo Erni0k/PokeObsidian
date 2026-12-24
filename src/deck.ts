@@ -1,9 +1,9 @@
-/** Compares a deck list with a collection: owned and missing copies, deck rules and cost. */
+/** Compares deck lists with a collection: owned, reserved and missing copies, deck rules and cost. */
 import type { DeckLine, DeckLineError } from "./deckList";
 import { langLabel } from "./language";
 import { formatMoney } from "./currency";
 import type { CardVersion, FoundCard } from "./services/CardEquivalenceService";
-import type { AggregatedCard } from "./services/CollectionService";
+import type { CollectionEntry, TcgdexCardFull } from "./types";
 
 const DECK_SIZE = 60;
 const COPY_LIMIT = 4;
@@ -36,10 +36,19 @@ export interface OwnedVersion {
 	quantity: number;
 }
 
+/** Copies of a card that a built deck uses. */
+interface CopiesInDeck {
+	deck: string;
+	quantity: number;
+}
+
 export interface DeckCard extends DeckEntry {
-	/** Copies you own, no more than `need`. */
+	/** Copies you own that no other built deck uses, no more than `need`. */
 	have: number;
+	/** Every copy you own, also those in other decks. */
 	owned: OwnedVersion[];
+	/** Copies in other built decks. */
+	elsewhere: CopiesInDeck[];
 	/** Copies that could fill what is still missing, if these versions are the same card. */
 	toCheck: OwnedVersion[];
 }
@@ -51,6 +60,14 @@ export interface Deck extends DeckContents<DeckCard> {
 	missing: number;
 	/** Copies on lines whose card was not found. */
 	unknown: number;
+	/** Other built decks whose cards could not all be loaded, so that copies they use look free. */
+	uncertain: string[];
+}
+
+/** A deck to count with the others. */
+export interface DeckToCount {
+	name: string;
+	contents: DeckContents;
 }
 
 /** The cheapest way to buy the missing copies of a card. */
@@ -58,7 +75,9 @@ export interface MissingCard {
 	card: DeckEntry;
 	copies: number;
 	/** Undefined when no version has a price. */
-	cheapest?: { price: number; setName: string; number: string };
+	cheapest?: { price: number; variant: string; print: TcgdexCardFull };
+	/** Whether some versions could not be loaded, so that a cheaper one may exist. */
+	incomplete: boolean;
 }
 
 /** Prices of the missing cards, all in one currency. */
@@ -75,13 +94,16 @@ export function countCopies(versions: { quantity: number }[]): number {
 /** An id only names a card together with its language. */
 const versionKey = (id: string, lang: CardVersion["lang"]): string => `${lang}:${id}`;
 
-/** The copies in a collection. Each can be taken once. */
+/** A row of a card table, as far as decks need it. */
+export type OwnedCard = Pick<CollectionEntry, "id" | "setName" | "number" | "language" | "quantity">;
+
+/** The copies in card tables. Each can be taken once. */
 export class CardPool {
 	private byVersion = new Map<string, OwnedVersion[]>();
-	private taken = new Map<OwnedVersion, number>();
+	private taken: { version: OwnedVersion; quantity: number; deck?: DeckToCount }[] = [];
 
-	constructor(owned: AggregatedCard[]) {
-		for (const { id, setName, number, language, quantity } of owned) {
+	constructor(rows: OwnedCard[]) {
+		for (const { id, setName, number, language, quantity } of rows) {
 			if (quantity <= 0) continue;
 			const label = langLabel(language, "EN");
 			const key = versionKey(id, label === "JA" ? "ja" : "en");
@@ -97,35 +119,71 @@ export class CardPool {
 		return versions.flatMap((v) => this.byVersion.get(versionKey(v.id, v.lang)) ?? []);
 	}
 
-	/** Take up to `copies` copies that are still free; returns what was taken of each version. */
-	take(versions: CardVersion[], copies: number): OwnedVersion[] {
+	/** Take up to `copies` copies that are still free, for `deck` if they are certain; returns what was taken of each version. */
+	take(versions: CardVersion[], copies: number, deck?: DeckToCount): OwnedVersion[] {
 		const out: OwnedVersion[] = [];
 		for (const version of this.owned(versions)) {
-			const taken = this.taken.get(version) ?? 0;
+			const taken = countCopies(this.taken.filter((t) => t.version === version));
 			const quantity = Math.min(copies, version.quantity - taken);
 			if (quantity <= 0) continue;
-			this.taken.set(version, taken + quantity);
+			this.taken.push({ version, quantity, deck });
 			out.push({ ...version, quantity });
 			copies -= quantity;
 		}
 		return out;
 	}
+
+	/** The copies taken for decks other than `deck`. */
+	elsewhere(versions: CardVersion[], deck: DeckToCount): CopiesInDeck[] {
+		const owned = this.owned(versions);
+		const byDeck = new Map<DeckToCount, number>();
+		for (const t of this.taken) {
+			if (!t.deck || t.deck === deck || !owned.includes(t.version)) continue;
+			byDeck.set(t.deck, (byDeck.get(t.deck) ?? 0) + t.quantity);
+		}
+		return [...byDeck].map(([{ name }, quantity]) => ({ deck: name, quantity }));
+	}
 }
 
-/** Count the copies in `pool` of each card, and take them out of it. */
-export function countDeck(contents: DeckContents, pool: CardPool): Deck {
-	// Certain copies go first, so that a copy two cards could use fills the one it surely belongs to.
-	const counted = contents.cards.map((card) => {
-		const certain = card.versions.filter((v) => !v.check);
-		return { ...card, owned: pool.owned(certain), have: countCopies(pool.take(certain, card.need)) };
-	});
-	const cards = counted.map((card) => ({
+/** The versions that surely are the card. */
+export const certainVersions = (card: DeckEntry): CardVersion[] => card.versions.filter((v) => !v.check);
+
+/** Whether missing copies can be bought in this version. */
+export function buyable(version: CardVersion): boolean {
+	// Many tournaments outside Japan don't allow Japanese cards.
+	return version.lang === "en" && !version.check;
+}
+
+/**
+ * Count the copies you own of a deck's cards. The `built` decks take theirs
+ * first, in order; `deck` is one of them if it is built, or else gets what is left.
+ */
+export function countDeck(deck: DeckToCount, built: DeckToCount[], owned: OwnedCard[]): Deck {
+	const { contents } = deck;
+	const pool = new CardPool(owned);
+	const takeCertain = (d: DeckToCount): number[] =>
+		d.contents.cards.map((c) => countCopies(pool.take(certainVersions(c), c.need, d)));
+	const reserved = new Map(built.map((d) => [d, takeCertain(d)]));
+	const have = reserved.get(deck) ?? takeCertain(deck);
+
+	const cards = contents.cards.map((card, i) => ({
 		...card,
-		toCheck: pool.take(card.versions.filter((v) => v.check), card.need - card.have),
+		have: have[i],
+		owned: pool.owned(certainVersions(card)),
+		elsewhere: pool.elsewhere(certainVersions(card), deck),
+		// Certain copies were taken first, so a copy two cards could use fills the one it surely belongs to.
+		toCheck: pool.take(card.versions.filter((v) => v.check), card.need - have[i]),
 	}));
-	const have = cards.reduce((sum, c) => sum + c.have, 0);
+	const total = have.reduce((sum, n) => sum + n, 0);
 	const need = cards.reduce((sum, c) => sum + c.need, 0);
-	return { ...contents, cards, have, missing: need - have, unknown: contents.total - need };
+	return {
+		...contents,
+		cards,
+		have: total,
+		missing: need - total,
+		unknown: contents.total - need,
+		uncertain: built.filter((d) => d !== deck && d.contents.incomplete).map((d) => d.name),
+	};
 }
 
 /** Whether a card can be played in Standard: any legal version makes the others legal too. */
@@ -167,6 +225,20 @@ export function missingCost({ cards, currency }: MissingPrices): string {
 	const unpriced = cards.reduce((sum, m) => sum + (m.cheapest ? 0 : m.copies), 0);
 	const note = unpriced ? `, ${unpriced} without a price` : "";
 	return `${formatMoney(cost, currency)} for the cheapest versions${note}`;
+}
+
+/** "Dragapult ×2, Charizard ×1" for the copies in other decks. */
+export function elsewhereText(copies: CopiesInDeck[]): string {
+	return copies.map(({ deck, quantity }) => `${deck}\u00a0×${quantity}`).join(", ");
+}
+
+/** How many of the missing cards other built decks use; empty when there are none. */
+export function reservedNote({ cards }: Deck): string {
+	const short = cards.filter((c) => c.have < c.need && c.elsewhere.length);
+	const copies = short.reduce((sum, c) => sum + Math.min(c.need - c.have, countCopies(c.elsewhere)), 0);
+	if (!copies) return "";
+	const decks = [...new Set(short.flatMap((c) => c.elsewhere.map((e) => e.deck)))];
+	return `${copies} of the missing cards ${copies === 1 ? "is" : "are"} in other built decks: ${decks.join(", ")}.`;
 }
 
 /** Which cards can't be played in Standard. */

@@ -6,6 +6,7 @@ import type {
 	CodeLookupResult,
 } from "../services/ApiService";
 import { SUPPORTED_LANGUAGES } from "../settings";
+import { setAndNumber } from "../setAndNumber";
 import { VariantSelectorModal } from "./VariantSelectorModal";
 import { ManualAddModal } from "./ManualAddModal";
 import { SetSuggest } from "./SetSuggest";
@@ -280,16 +281,13 @@ export class CardSearchModal extends Modal {
 	 * a code-like Set field together with a number.
 	 */
 	private parseDirect(): DirectQuery | null {
-		const separated = /^([A-Za-z][A-Za-z0-9.]{1,7})[\s-]+([A-Za-z]{0,3}\d{1,4}[A-Za-z]?)$/;
-		const glued = /^([A-Za-z]{2,4})(\d{1,4})$/;
 		const fields: [string, DirectQuery["source"]][] = [
 			[this.numberValue, "number"],
 			[this.nameValue, "name"],
 		];
 		for (const [raw, source] of fields) {
-			const v = raw.trim();
-			const m = v.match(separated) ?? v.match(glued);
-			if (m) return { code: m[1], num: m[2], source };
+			const direct = setAndNumber(raw);
+			if (direct) return { ...direct, source };
 		}
 
 		const num = this.numberValue.trim();

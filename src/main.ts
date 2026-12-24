@@ -15,6 +15,8 @@ import { NoteWriter } from "./services/NoteWriter";
 import { CollectionOrganizer } from "./services/CollectionOrganizer";
 import { CardEquivalenceService } from "./services/CardEquivalenceService";
 import { DeckService } from "./services/DeckService";
+import { DeckLibrary } from "./services/DeckLibrary";
+import { DeckEditor } from "./services/DeckEditor";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { CommandController } from "./commands";
 import { DashboardBlock } from "./ui/DashboardBlock";
@@ -22,6 +24,7 @@ import { SetCompletionBlock } from "./ui/SetCompletionBlock";
 import { CardHistoryBlock } from "./ui/CardHistory";
 import { GalleryBlock } from "./ui/GalleryBlock";
 import { DeckBlock } from "./ui/DeckBlock";
+import { DECKS_VIEW, DecksView, openDecks } from "./ui/DecksView";
 import { registerTableSort } from "./ui/tableSort";
 
 /** Legacy sidebar view type — detached on load so old leaves don't error. */
@@ -42,6 +45,8 @@ export default class PokemonCollectionPlugin extends Plugin {
 	organizer!: CollectionOrganizer;
 	equivalence!: CardEquivalenceService;
 	decks!: DeckService;
+	deckLibrary!: DeckLibrary;
+	deckEditor!: DeckEditor;
 
 	commands!: CommandController;
 	private autoUpdateHandle: number | null = null;
@@ -60,6 +65,9 @@ export default class PokemonCollectionPlugin extends Plugin {
 		this.organizer = new CollectionOrganizer(this);
 		this.equivalence = new CardEquivalenceService(this);
 		this.decks = new DeckService(this);
+		this.deckLibrary = new DeckLibrary(this);
+		this.deckLibrary.watch();
+		this.deckEditor = new DeckEditor(this);
 		this.setIndex = new SetIndexService(this);
 		await this.setIndex.load();
 		this.setCompletion = new SetCompletionService(this);
@@ -112,10 +120,14 @@ export default class PokemonCollectionPlugin extends Plugin {
 
 		// Deck list with owned and missing cards: ```pokemon-deck```.
 		this.registerMarkdownCodeBlockProcessor("pokemon-deck", async (source, el, ctx) => {
-			const child = new DeckBlock(this, el, source);
+			const child = new DeckBlock(this, el, source, ctx);
 			ctx.addChild(child);
 			await child.render();
 		});
+
+		// Decks view: every deck, and an editor for each.
+		this.registerView(DECKS_VIEW, (leaf) => new DecksView(leaf, this));
+		this.addRibbonIcon("layers", "Open decks", () => void openDecks(this.app));
 
 		// Clickable column headers to sort collection tables in Reading view.
 		registerTableSort(this);
@@ -140,6 +152,7 @@ export default class PokemonCollectionPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		this.deckLibrary.reset();
 	}
 
 	/** (Re)start the optional auto price-update interval based on settings. */

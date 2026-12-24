@@ -1,15 +1,13 @@
 import type { TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
-import type { DeckContents, DeckEntry, DeckCard, MissingPrices } from "../deck";
+import type { TcgdexCardBrief } from "../types";
+import { buyable, DeckCard, DeckContents, DeckEntry, MissingPrices } from "../deck";
 import { DeckLine, parseDeckList, setWithNumber } from "../deckList";
 import { sameName } from "../gameText";
 import { createNote, findNote, safeNoteName } from "../notes";
-import { mapParallel } from "../parallel";
+import { mapParallel, REQUESTS_AT_ONCE } from "../parallel";
 import { sameNumber } from "./ApiService";
-import type { CardVersion, EquivalenceResult, FoundCard } from "./CardEquivalenceService";
-
-/** Parallel lookups. */
-const CONCURRENCY = 6;
+import type { EquivalenceResult, FoundCard } from "./CardEquivalenceService";
 
 const UNAVAILABLE = "could not be loaded, check your connection";
 
@@ -19,12 +17,6 @@ interface Failure {
 	reason: string;
 	/** Whether it can succeed later, with a connection. */
 	retry: boolean;
-}
-
-/** Whether the missing copies can be bought in this version. */
-function buyable(version: CardVersion): boolean {
-	// Many tournaments outside Japan don't allow Japanese cards.
-	return version.lang === "en" && !version.check;
 }
 
 /** Looks up the cards of deck lists, prices the missing ones and creates deck notes. */
@@ -39,7 +31,7 @@ export class DeckService {
 	async lookUp(source: string): Promise<DeckContents> {
 		const { lines, errors } = parseDeckList(source);
 		const setIds = await this.setIds(lines);
-		const found = await mapParallel(lines, CONCURRENCY, async (line) => ({
+		const found = await mapParallel(lines, REQUESTS_AT_ONCE, async (line) => ({
 			line,
 			result: await this.identify(line, setIds),
 		}));
@@ -77,21 +69,37 @@ export class DeckService {
 		const { api, price } = this.plugin;
 		const missing = cards.filter((c) => c.need > c.have);
 		const ids = missing.flatMap((c) => c.versions.filter(buyable).map((v) => v.id));
-		const loaded = await mapParallel(ids, CONCURRENCY, async (id) => (wanted() ? api.getCard(id, "en") : null));
+		const loaded = await mapParallel(ids, REQUESTS_AT_ONCE, async (id) => (wanted() ? api.getCard(id, "en") : null));
 		// Priced in one go: the price source, and with it the currency, can change while cards load.
 		const byId = new Map(loaded.flatMap((card) => (card ? [[card.id, card]] : [])));
 		return {
 			currency: price.currency,
 			sourceLabel: price.sourceLabel,
 			cards: missing.map((card) => {
-				const offers = card.versions.filter(buyable).flatMap(({ id }) => {
+				const versions = card.versions.filter(buyable);
+				const offers = versions.flatMap(({ id }) => {
 					const print = byId.get(id);
-					const cost = print && price.cheapestPrice(print);
-					return cost ? [{ price: cost, setName: print.set?.name ?? "", number: print.localId ?? "" }] : [];
+					const cheapest = print && price.cheapestVariant(print);
+					return cheapest ? [{ ...cheapest, print }] : [];
 				});
-				return { card, copies: card.need - card.have, cheapest: offers.sort((a, b) => a.price - b.price)[0] };
+				return {
+					card,
+					copies: card.need - card.have,
+					cheapest: offers.sort((a, b) => a.price - b.price)[0],
+					incomplete: versions.some((v) => !byId.has(v.id)),
+				};
 			}),
 		};
+	}
+
+	/** Those of `lines` that ask for exactly this print. */
+	async linesOf(card: TcgdexCardBrief, lines: DeckLine[]): Promise<DeckLine[]> {
+		const setIds = await this.setIds(lines);
+		const cardSet = this.plugin.api.setIdFromCardId(card.id);
+		return lines.filter((line) => {
+			const setId = "id" in line.set ? line.set.id : setIds.get(line.set.code);
+			return !!setId && setWithNumber(setId, line.number) === cardSet && sameNumber(card.localId, line.number);
+		});
 	}
 
 	/** Create a deck note in the collection folder; throws when there is one with that name. */

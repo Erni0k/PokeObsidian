@@ -9,11 +9,11 @@ import { BulkAddModal } from "./ui/BulkAddModal";
 import { SetChoice, SetCompletionModal } from "./ui/SetCompletionModal";
 import {
 	CreateListNoteModal,
-	defaultListName,
 	NotePickerModal,
 	TradeCandidatesModal,
 } from "./ui/ListModals";
-import type { ListType, NoteEntries, TradeCandidate } from "./services/CollectionService";
+import type { NoteEntries, TradeCandidate } from "./services/CollectionService";
+import { createListNote, withListNote } from "./ui/listNotes";
 import { CsvImportModal, ExportScopeModal, ImportOutcome, ImportPlan } from "./ui/CsvModals";
 import { EXPORT_COLUMNS, readTable } from "./services/CsvImportService";
 import { toCsv } from "./csv";
@@ -27,6 +27,7 @@ import { errorText } from "./errors";
 import { CardSearchQuery, isTcgdexId } from "./services/ApiService";
 import { OrganizeModal } from "./ui/OrganizeModal";
 import { CreateDeckModal } from "./ui/CreateDeckModal";
+import { openDecks } from "./ui/DecksView";
 
 /** Queue a card for the note at `path`. */
 function addToNote(byNote: Map<string, CardAdd[]>, path: string, card: CardAdd): void {
@@ -134,7 +135,7 @@ export class CommandController {
 			name: "Create wishlist / trade note",
 			callback: () =>
 				new CreateListNoteModal(plugin.app, (type, name) => {
-					void this.createListNote(type, name).then((file) => {
+					void createListNote(plugin, type, name).then((file) => {
 						if (file) void plugin.app.workspace.getLeaf(true).openFile(file);
 					});
 				}).open(),
@@ -143,7 +144,14 @@ export class CommandController {
 		plugin.addCommand({
 			id: "create-deck",
 			name: "Create deck",
-			callback: () => new CreateDeckModal(plugin).open(),
+			callback: () =>
+				new CreateDeckModal(plugin, (file) => void plugin.app.workspace.getLeaf(true).openFile(file)).open(),
+		});
+
+		plugin.addCommand({
+			id: "open-decks",
+			name: "Open decks",
+			callback: () => void openDecks(plugin.app),
 		});
 
 		plugin.addCommand({
@@ -318,26 +326,9 @@ export class CommandController {
 			return;
 		}
 		new TradeCandidatesModal(this.plugin, candidates, () =>
-			void this.pickTradeNote(candidates)
-		).open();
-	}
-
-	private async pickTradeNote(candidates: TradeCandidate[]): Promise<void> {
-		const collection = this.plugin.collection;
-		const notes = collection
-			.getCandidateFiles()
-			.filter((f) => collection.listTypeOf(f) === "trade");
-		if (!notes.length) {
-			const file = await this.createListNote("trade", defaultListName("trade"));
-			if (file) await this.writeTradeNote(file, candidates);
-			return;
-		}
-		if (notes.length === 1) {
-			await this.writeTradeNote(notes[0], candidates);
-			return;
-		}
-		new NotePickerModal(this.plugin.app, notes, "Add spare copies to which trade note?", (f) =>
-			void this.writeTradeNote(f, candidates)
+			void withListNote(this.plugin, "trade", "Add spare copies to which trade note?", (file) =>
+				this.writeTradeNote(file, candidates)
+			)
 		).open();
 	}
 
@@ -371,24 +362,6 @@ export class CommandController {
 			new Notice(`Wrote ${candidates.length} trade candidate(s) to ${file.basename}.`);
 			await this.plugin.app.workspace.getLeaf(false).openFile(file);
 		});
-	}
-
-	/** Create a list note with frontmatter and an empty table (or return the existing one). */
-	private async createListNote(type: ListType, name: string): Promise<TFile | null> {
-		const vault = this.plugin.app.vault;
-		const folder = this.plugin.settings.collectionFolder.trim();
-		const safe = safeNoteName(name);
-		if (!safe) return null;
-		const path = `${folder ? `${folder}/` : ""}${safe}.md`;
-
-		const existing = vault.getAbstractFileByPath(path);
-		if (existing instanceof TFile) {
-			new Notice(`${safe} already exists — opening it.`);
-			return existing;
-		}
-		await ensureFolder(vault, folder);
-		const content = `---\npokemon-list: ${type}\n---\n\n# ${safe}\n\n${this.plugin.markdown.renderSection([])}\n`;
-		return vault.create(path, content);
 	}
 
 	// --- CSV export / import -------------------------------------------------

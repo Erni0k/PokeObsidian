@@ -1,6 +1,7 @@
-import { parseYaml, TFile } from "obsidian";
+import { TFile } from "obsidian";
 import type PokemonCollectionPlugin from "../main";
 import type { CachedCardMeta, CardKey, CollectionEntry } from "../types";
+import { propertiesOf } from "../notes";
 import { rowIdentity } from "../rows";
 
 /**
@@ -122,21 +123,20 @@ export class CollectionService {
 	 * unknown list type or unreadable frontmatter means no.
 	 */
 	isCollectionNote(content: string): boolean {
-		const yaml = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)?.[1];
-		if (yaml === undefined) return true;
-		try {
-			const fm = parseYaml(yaml) as Record<string, unknown> | null;
-			return listTypeNamed(fm?.["pokemon-list"]) === "collection";
-		} catch {
-			return false;
+		return this.listTypeIn(content) === "collection";
+	}
+
+	/** Throws, with the reason, if `content` is not a note of the list type `type`. */
+	requireList(content: string, type: ListType): void {
+		if (this.listTypeIn(content) !== type) {
+			throw new Error(`it is not a ${type} note, check "pokemon-list" in its properties`);
 		}
 	}
 
-	/** Throws, with the reason, if `content` is not a note of cards you own. */
-	requireCollectionNote(content: string): void {
-		if (!this.isCollectionNote(content)) {
-			throw new Error("it is not a collection note, check \"pokemon-list\" in its properties");
-		}
+	/** Like {@link listTypeOf}, from the text itself; null for an unknown type or unreadable frontmatter. */
+	listTypeIn(content: string): ListType | null {
+		const properties = propertiesOf(content);
+		return properties && listTypeNamed(properties["pokemon-list"]);
 	}
 
 	/** Files that actually contain a collection section. */

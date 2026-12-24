@@ -681,6 +681,159 @@ a.pokemon-collection-top-name:hover {
 	color: var(--text-normal);
 }
 
+/* ---- Decks view ------------------------------------------------------- */
+.pokemon-decks > * {
+	max-width: var(--file-line-width);
+	margin-inline: auto;
+}
+
+.pokemon-decks {
+	overflow-wrap: anywhere;
+}
+
+/* Room for the floating navigation bar. */
+.is-phone .pokemon-decks {
+	padding-bottom: 7rem;
+}
+
+/* Centred like the rest, but only as wide as their text. */
+.pokemon-decks > button {
+	display: flex;
+	margin-inline: max(0px, (100% - var(--file-line-width)) / 2) auto;
+}
+
+.pokemon-decks-back {
+	gap: 0.5rem;
+}
+
+.pokemon-decks-back span {
+	display: flex;
+}
+
+.pokemon-decks-row {
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.pokemon-decks-row .pokemon-deck-summary {
+	margin: 0.25rem 0 0;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.pokemon-decks-row .pokemon-deck-owned {
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+
+.pokemon-decks-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+}
+
+.pokemon-decks-name {
+	flex: 1 1 8rem;
+	min-width: 0;
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+}
+
+.pokemon-decks-built {
+	display: flex;
+	align-items: center;
+}
+
+.is-mobile .pokemon-decks-built {
+	min-height: 44px;
+}
+
+.pokemon-decks .pokemon-collection-actions {
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.pokemon-decks-search {
+	margin-bottom: 1rem;
+}
+
+.pokemon-decks-status:not(:empty) {
+	margin-top: 0.5rem;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.pokemon-decks-results:not(:empty) {
+	margin-top: 0.5rem;
+}
+
+.pokemon-decks-results {
+	display: grid;
+	gap: 2px;
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.pokemon-decks-results .pokemon-decks-result {
+	justify-content: flex-start;
+	gap: 0.75rem;
+	height: auto;
+	padding: 0.5rem;
+	background: none;
+	box-shadow: none;
+	text-align: left;
+	white-space: normal;
+}
+
+.pokemon-decks-results .pokemon-decks-result:hover {
+	background: var(--background-modifier-hover);
+}
+
+/* Inside the button, since the scrolling results would cut it off. */
+.pokemon-decks-results .pokemon-decks-result:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.pokemon-decks button[aria-disabled="true"] {
+	opacity: 0.4;
+}
+
+.pokemon-decks .pokemon-deck-card {
+	row-gap: 0.25rem;
+}
+
+/* Under the name of the card, across the rest of the row. */
+.pokemon-decks-lines {
+	grid-column: 2 / -1;
+}
+
+.pokemon-decks-line {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: var(--font-ui-small);
+}
+
+/* Big enough to tap. */
+.is-mobile .pokemon-decks-line .clickable-icon {
+	min-width: 44px;
+	min-height: 44px;
+}
+
+.pokemon-decks-copies {
+	min-width: 1.5em;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.pokemon-decks-print {
+	flex: 1;
+	padding-left: 0.5rem;
+	color: var(--text-muted);
+}
+
 /* ---- Price source / freshness ---------------------------------------- */
 .pokemon-price-status {
 	font-size: var(--font-ui-smaller);

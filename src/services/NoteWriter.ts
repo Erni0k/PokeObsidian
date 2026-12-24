@@ -104,7 +104,7 @@ export class NoteWriter {
 		return this.enqueue(async () => {
 			try {
 				return await this.modifyOrCreate(path, (content) => {
-					if (ownedOnly) this.plugin.collection.requireCollectionNote(content);
+					if (ownedOnly) this.plugin.collection.requireList(content, "collection");
 					return cards.reduce((c, card) => this.withEntry(c, card.entry, card.qty), content);
 				});
 			} catch (err) {

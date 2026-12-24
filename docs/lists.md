@@ -22,6 +22,8 @@ The fastest way to create one is **Create wishlist / trade note**: pick the type
 
 To add cards to a list, open it and use any of the [add commands](adding-cards.md). An open wishlist or trade list always receives the cards, whatever *Where new cards go* is set to.
 
+The [Decks view](decks.md#the-decks-view) can add the cards a deck is missing to a wishlist.
+
 ## How lists are counted
 
 - The dashboard's statistics and charts, the value snapshot and the gallery in `folder` mode count only **collection** notes.

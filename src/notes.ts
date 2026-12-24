@@ -1,4 +1,30 @@
-import { normalizePath, TAbstractFile, TFile, Vault } from "obsidian";
+import { normalizePath, parseYaml, TAbstractFile, TFile, Vault } from "obsidian";
+
+const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??---[ \t]*(?:\r?\n|$)/;
+
+/** The properties in a note's text, which the metadata cache can lag behind; null when they can't be read. */
+export function propertiesOf(content: string): Record<string, unknown> | null {
+	const yaml = content.match(FRONTMATTER)?.[1];
+	if (yaml === undefined) return {};
+	try {
+		return (parseYaml(yaml) as Record<string, unknown> | null) ?? {};
+	} catch {
+		return null;
+	}
+}
+
+/** `content` with a property set to `value`. Changes only the line of that property. */
+export function withProperty(content: string, name: string, value: string): string {
+	const line = `${name}: ${value}`;
+	const frontmatter = content.match(FRONTMATTER)?.[0];
+	if (frontmatter === undefined) return `---\n${line}\n---\n${content}`;
+	const existing = new RegExp(`^(["']?)${name}\\1[ \\t]*:.*$`, "m");
+	const changed = existing.test(frontmatter)
+		? frontmatter.replace(existing, line)
+		: // Before the closing line.
+			frontmatter.replace(/---[ \t]*(\r?\n|$)$/, (end, eol: string) => `${line}${eol || "\n"}${end}`);
+	return changed + content.slice(frontmatter.length);
+}
 
 /** A note or folder name without the characters Obsidian and file systems reject. */
 export function safeNoteName(name: string): string {

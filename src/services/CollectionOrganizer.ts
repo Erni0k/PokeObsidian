@@ -175,7 +175,7 @@ export class CollectionOrganizer {
 
 		try {
 			await writer.modifyOrCreate(to, (c) => {
-				collection.requireCollectionNote(c);
+				collection.requireList(c, "collection");
 				return this.withTable(c, (entries) =>
 					md.autoSort(
 						moving.reduce(

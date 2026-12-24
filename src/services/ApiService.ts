@@ -57,6 +57,11 @@ export function isTcgdexId(id: string): boolean {
 	return !!id && !id.startsWith("manual-") && !id.includes("|");
 }
 
+/** Whether an English card is from TCG Pocket, another game. Only its set ids start with a capital ("A1", "P-A"). */
+export function isPocketId(id: string): boolean {
+	return /^[A-Z]/.test(id);
+}
+
 /** Compare collector numbers leniently ("062" == "62", "SWSH084" == "swsh84"). */
 export function sameNumber(localId: string | undefined, num: string): boolean {
 	if (!localId) return false;
@@ -116,12 +121,13 @@ export class ApiService {
 
 	/**
 	 * Search cards by any combination of name / number / set.
-	 * Returns up to a reasonable number of briefs, filtered client-side for
-	 * fields the list endpoint cannot filter on.
+	 * Returns up to `limit` briefs, filtered client-side for fields the list
+	 * endpoint cannot filter on.
 	 */
 	async searchCards(
 		query: CardSearchQuery,
-		lang?: string
+		lang?: string,
+		limit = 60
 	): Promise<TcgdexCardBrief[]> {
 		const name = query.name?.trim();
 		const number = query.number?.trim();
@@ -150,7 +156,7 @@ export class ApiService {
 			briefs = briefs.filter((c) => sameNumber(c.localId, number));
 		}
 
-		return briefs.slice(0, 60);
+		return briefs.slice(0, limit);
 	}
 
 	/**

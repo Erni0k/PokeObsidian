@@ -3,7 +3,7 @@ import type PokemonCollectionPlugin from "../main";
 import type { TcgdexCardFull } from "../types";
 import { errorText } from "../errors";
 import { defaultVariant, variantOptions, VariantOption } from "../variants";
-import { buildEntryFromCard } from "./buildEntry";
+import { buildEntryFromCard } from "../services/buildEntry";
 import {
 	Condition,
 	CONDITION_LABELS,

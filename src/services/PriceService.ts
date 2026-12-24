@@ -10,6 +10,20 @@ import { currencySymbol } from "../currency";
 import { baseType, findDetail, oddSize, variantOptions } from "../variants";
 import { DEFAULT_CONDITION_MULTIPLIERS, normalizeCondition } from "../condition";
 
+/** What a printing sells for, and its cheapest offer if known. */
+export interface Quote {
+	price: number;
+	low?: number;
+}
+
+const isPrice = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/** `prices` are tried in order, then the cheapest offer. */
+function quoteOf(prices: unknown[], low: unknown): Quote | undefined {
+	const price = [...prices, low].find(isPrice);
+	return price === undefined ? undefined : { price, low: isPrice(low) ? low : undefined };
+}
+
 /**
  * A price provider abstracts *where* prices come from: Cardmarket (EUR) or
  * TCGplayer (USD), both read from the TCGdex card's `pricing` block.
@@ -20,6 +34,8 @@ export interface PriceProvider {
 	readonly currency: string;
 	/** Per-unit market price for a specific variant of a card, if present. */
 	priceFor(card: TcgdexCardFull, variant: string): number | undefined;
+	/** The same price, with the cheapest offer from the same fields. */
+	quoteFor(card: TcgdexCardFull, variant: string): Quote | undefined;
 }
 
 /**
@@ -40,6 +56,10 @@ export class CardmarketProvider implements PriceProvider {
 	readonly currency = "EUR";
 
 	priceFor(card: TcgdexCardFull, variant: string): number | undefined {
+		return this.quoteFor(card, variant)?.price;
+	}
+
+	quoteFor(card: TcgdexCardFull, variant: string): Quote | undefined {
 		const detail = findDetail(card, variant);
 		const type = detail?.type ?? this.legacyType(card, variant);
 		const cm = detail?.pricing?.cardmarket ?? card.pricing?.cardmarket;
@@ -77,17 +97,11 @@ export class CardmarketProvider implements PriceProvider {
 		return !!card.variants?.normal;
 	}
 
-	private fromCardmarket(
-		cm: TcgdexMarketPricing | undefined,
-		foil: boolean
-	): number | undefined {
+	private fromCardmarket(cm: TcgdexMarketPricing | undefined, foil: boolean): Quote | undefined {
 		if (!cm) return undefined;
-		const plain = [cm.trend, cm.avg30, cm.avg, cm.low];
-		const holo = [cm["trend-holo"], cm["avg30-holo"], cm["avg-holo"], cm["low-holo"]];
-		for (const v of foil ? [...holo, ...plain] : [...plain, ...holo]) {
-			if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
-		}
-		return undefined;
+		const plain = quoteOf([cm.trend, cm.avg30, cm.avg], cm.low);
+		const holo = quoteOf([cm["trend-holo"], cm["avg30-holo"], cm["avg-holo"]], cm["low-holo"]);
+		return foil ? (holo ?? plain) : (plain ?? holo);
 	}
 }
 
@@ -108,6 +122,10 @@ export class TcgplayerProvider implements PriceProvider {
 	readonly currency = "USD";
 
 	priceFor(card: TcgdexCardFull, variant: string): number | undefined {
+		return this.quoteFor(card, variant)?.price;
+	}
+
+	quoteFor(card: TcgdexCardFull, variant: string): Quote | undefined {
 		const detail = findDetail(card, variant);
 		const own = detail?.pricing?.tcgplayer;
 		if (detail?.pricing && own === null) return undefined;
@@ -119,8 +137,8 @@ export class TcgplayerProvider implements PriceProvider {
 			: /1st|first/i.test(variant);
 		const type = detail?.type ?? this.legacyType(card, variant);
 		for (const key of this.keysFor(type, firstEd)) {
-			const p = this.pick(tp[key]);
-			if (p !== undefined) return p;
+			const quote = this.pick(tp[key]);
+			if (quote) return quote;
 		}
 		return undefined;
 	}
@@ -140,13 +158,10 @@ export class TcgplayerProvider implements PriceProvider {
 		return v.holo && !v.normal ? "holo" : "normal";
 	}
 
-	private pick(entry: unknown): number | undefined {
+	private pick(entry: unknown): Quote | undefined {
 		if (!entry || typeof entry !== "object") return undefined;
 		const e = entry as TcgplayerPrice;
-		for (const v of [e.marketPrice, e.midPrice, e.lowPrice]) {
-			if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
-		}
-		return undefined;
+		return quoteOf([e.marketPrice, e.midPrice], e.lowPrice);
 	}
 }
 
@@ -213,12 +228,19 @@ export class PriceService {
 		return this.provider.priceFor(card, variant);
 	}
 
-	/** The price of a card's cheapest printing of playable size. */
-	cheapestPrice(card: TcgdexCardFull): number | undefined {
-		const prices = variantOptions(card)
+	/**
+	 * A card's cheapest printing of playable size; undefined when none has a
+	 * price. A printing that is rarely sold can have a trend far below its
+	 * cheapest offer, so `price` is the higher of the two.
+	 */
+	cheapestVariant(card: TcgdexCardFull): { variant: string; price: number } | undefined {
+		return variantOptions(card)
 			.filter(({ detail }) => !detail || !oddSize(detail))
-			.flatMap(({ value }) => this.priceFor(card, value) ?? []);
-		return prices.length ? Math.min(...prices) : undefined;
+			.flatMap(({ value: variant }) => {
+				const quote = this.provider.quoteFor(card, variant);
+				return quote ? [{ variant, price: Math.max(quote.price, quote.low ?? 0) }] : [];
+			})
+			.sort((a, b) => a.price - b.price)[0];
 	}
 
 	/**

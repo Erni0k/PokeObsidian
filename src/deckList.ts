@@ -25,6 +25,9 @@ export interface DeckList {
 	errors: DeckLineError[];
 }
 
+/** The most copies a line can have. */
+const MAX_COPIES = 99;
+
 /** "4 Dreepy TWM 128", as TCG Live exports it; "PH" at the end marks a parallel holo. */
 const TCG_LIVE_LINE = /^([1-9]\d?) (.+) (\d*[A-Z][A-Z0-9-]+|\d+[A-Z]) ([A-Z]*\d+[a-z]?)(?: PH)?$/;
 /** "4 Dreepy sv6-128", as PokemonCard.io exports it. */
@@ -80,10 +83,49 @@ export function setWithNumber(id: string, number: string): string {
 	return subset && number.startsWith(subset.letters) ? subset.id : id;
 }
 
-function tcgLivePrint(code: string, number: string): Pick<DeckLine, "set" | "number"> {
+/** The set and number of a card on TCGdex, from the ones TCG Live uses. */
+export function tcgLivePrint(code: string, number: string): Pick<DeckLine, "set" | "number"> {
 	const known = TCG_LIVE_SETS[code];
 	if (!known) return { set: { code }, number };
 	return { set: { id: known.id }, number: /^\d/.test(number) ? `${known.prefix ?? ""}${number}` : number };
+}
+
+/** What a card line says besides the number of copies. */
+export const printText = (text: string): string => text.replace(/^\d+ /, "");
+
+/** Where `line` is in the list now; its position and number of copies may have changed. Throws when it is gone. */
+function findLine(source: string, line: DeckLine): DeckLine {
+	const same = parseDeckList(source).lines.filter((l) => printText(l.text) === printText(line.text));
+	const found = same.find((l) => l.line === line.line) ?? same[0];
+	if (!found) throw new Error(`the deck no longer has the line “${line.text}”`);
+	return found;
+}
+
+/** Add `change` copies to a card line, which keeps at least one. Throws when that is too many. */
+export function changeCopies(source: string, line: DeckLine, change: number): string {
+	const found = findLine(source, line);
+	const count = Math.max(1, found.count + change);
+	if (count > MAX_COPIES) throw new Error(`a line can't have more than ${MAX_COPIES} copies`);
+	const rows = source.split("\n");
+	rows[found.line - 1] = rows[found.line - 1].replace(/\d+/, String(count));
+	return rows.join("\n");
+}
+
+export function removeLine(source: string, line: DeckLine): string {
+	const rows = source.split("\n");
+	rows.splice(findLine(source, line).line - 1, 1);
+	return rows.join("\n");
+}
+
+/** Add a line after the last one that `isPeer` picks, or else after the last card line. */
+export function addLine(source: string, text: string, isPeer: (line: DeckLine) => boolean): string {
+	if (!source.trim()) return text;
+	const { lines } = parseDeckList(source);
+	const peers = lines.filter(isPeer);
+	const after = (peers.length ? peers : lines).pop()?.line;
+	const rows = source.split("\n");
+	rows.splice(after ?? source.trimEnd().split("\n").length, 0, text);
+	return rows.join("\n");
 }
 
 /** Read a deck list exported from TCG Live or PokemonCard.io. */

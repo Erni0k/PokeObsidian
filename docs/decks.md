@@ -18,7 +18,35 @@ Energy: 1
 ```
 ````
 
-To change the deck, edit the list in the block.
+To change the deck, edit the list in the block, or use the [Decks view](#the-decks-view).
+
+## The Decks view
+
+Open it with the layers icon in the ribbon or with **Open decks**. It lists every deck in your collection folder with the cards you own, how many are missing and what they cost. Click a name to open the note. **Create deck** makes a new one, with a pasted list if you have one.
+
+**Edit** opens a deck in the view:
+
+- **Add a card.** Search by its English name, with a number if you like, or by set code and number (`TWM 128`), and click a result to add one copy. Press Enter if a set code isn't found: the plugin then loads sets until one has it.
+- **Change or remove a card** with the buttons in its row.
+- **Add missing to wishlist** adds the cheapest version of each missing card to a [wishlist](lists.md). With several wishlists you pick one; without any, one is created. Copies already on the wishlist count, in any version that works the same, so running it again adds nothing. Two decks that miss the same card therefore don't add up on one wishlist. If some prices can't be loaded, you are told that a card may not be the cheapest version. The wishlist shows the usual price of a version, which can be lower than its cheapest offer.
+
+Every change is written to the deck's block in the note, the same as if you had typed it. The rest of the note, comments, headings and lines the plugin can't read stay as they are, so a heading like `Pokémon: 10` keeps its old number. Lines that can't be read or found can only be changed in the note.
+
+If a note has several `pokemon-deck` blocks, each is a deck of its own.
+
+## Built decks
+
+Turn on **Built** for a deck you have put together. Its cards are then in use: other decks no longer count them. A deck that is short of such a card shows which built deck has it. This is a property of the note, so you can also set it there:
+
+```yaml
+---
+pokemon-deck-built: true
+---
+```
+
+- Only decks in your collection folder can reserve cards. The property covers every deck in the note.
+- If two built decks need the same copies, the first one by name gets them.
+- Decks that aren't built don't reserve anything, so two of them can count the same free copy.
 
 ## Supported lists
 
@@ -36,7 +64,7 @@ The set code and number decide which card is counted. If they belong to another 
 - Every version that **works the same in play** counts, whatever its set, language, variant, condition or grade. If the list has Ultra Ball from one set and you own it from another, you have it.
 - Cards with the same name that work differently don't count. There are several different *Charizard ex*, for example.
 - Two versions of the same card in one list share the copies you own.
-- Only collection notes count, not wishlists or trade lists. Copies are not reserved, so two decks can count the same copy.
+- Only collection notes count, not wishlists or trade lists. Copies in other [built decks](#built-decks) are reserved and don't count.
 - A deck never changes the number or value of the cards in your collection.
 
 **To check** marks versions that are probably the same card, but whose text differs or is incomplete on TCGdex, like many older trainers. They are not counted as owned. Compare their text with the current one to see if you can play them.
@@ -45,9 +73,9 @@ Japanese Pokémon are matched to their English versions. Japanese trainers and e
 
 ## What the block shows
 
-- **How many cards on the list you own**, how many are missing or could not be found, and what the missing ones cost in their cheapest versions. Prices come from your [price source](prices.md#price-sources). Japanese versions and versions to check are left out.
+- **How many cards on the list you own**, how many are missing or could not be found, and what the missing ones cost in their cheapest versions. Prices come from your [price source](prices.md#price-sources). If the cheapest offer for a version costs more than its usual price, the offer counts. Japanese versions and versions to check are left out.
 - **Warnings** when the list doesn't have 60 cards, or has more than 4 cards with the same name (basic energy has no limit).
-- **Each card** with the copies you own out of the copies the deck needs, the versions you own and the cheapest version to buy.
+- **Each card** with the copies you own out of the copies the deck needs, the versions you own and, if copies are missing, the built decks that use them and the cheapest version to buy.
 - **Standard legality**, for information only. A card is legal when any version that works the same is.
 
-The block is redrawn when your collection notes change. The first time a deck is shown, its cards are loaded from TCGdex. After that they come from the cache, so the block also works offline.
+The block and the Decks view are redrawn when your cards or decks change. The first time a deck is shown, its cards are loaded from TCGdex. After that they come from the cache, so decks also work offline.
