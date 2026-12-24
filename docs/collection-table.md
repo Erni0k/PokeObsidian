@@ -4,7 +4,7 @@ Your collection is stored as a Markdown table inside your notes. The table **is*
 
 In Reading view a table looks like this:
 
-<img src="images/collection-table.png" alt="A collection table with card thumbnails, set, number, variant, condition and language" width="620">
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/table-dark.webp"><img src="images/table-light.webp" alt="A collection table in a note, with card images, set, number, condition, price and location" width="620"></picture>
 
 ## Format
 

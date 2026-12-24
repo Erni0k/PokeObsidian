@@ -52,4 +52,6 @@ layout: binder
 ```
 ````
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/binder-dark.webp"><img src="images/binder-light.webp" alt="A binder page of the set 151 with missing cards greyed out" width="480"></picture>
+
 The header shows how many of the set's cards you own. The set's card list is shared with [set completion](set-completion.md), so it is loaded once and then cached.

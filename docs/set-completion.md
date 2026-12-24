@@ -2,6 +2,8 @@
 
 Track how complete a set is — both the regular set and the full master set — see which cards you are missing and what it would cost to finish it.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/set-dark.webp"><img src="images/set-light.webp" alt="The set 151 with progress bars and the list of missing cards" width="620"></picture>
+
 ## Creating a set note
 
 Run **Show set completion**, enter a set code or id (e.g. `DRI`, `sv10`) and a language, and click **Open**. The plugin creates a note in `Pokemon/Sets/` with a set block. You can also write the block yourself:

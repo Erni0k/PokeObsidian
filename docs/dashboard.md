@@ -2,7 +2,7 @@
 
 The dashboard summarises every collection note in your collection folder. It lives inside a note as a code block, so you can place it anywhere, combine it with your own notes, or have several dashboards.
 
-<img src="images/dashboard.png" alt="The dashboard: statistics, collection value over time and the most valuable cards" width="620">
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/dashboard-dark.webp"><img src="images/dashboard-light.webp" alt="The dashboard with totals, value over time and the most valuable cards" width="620"></picture>
 
 ## Creating a dashboard
 

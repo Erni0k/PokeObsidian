@@ -1,52 +1,87 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" alt="Logo: a card binder in red and white" width="112">
+
 # Pokemon Collection Manager
 
-Track your Pokémon Trading Card Game collection in plain Markdown, right inside your Obsidian vault — with card search, variant detection, live market prices, set completion, a gallery view and a dashboard.
+**Your Pokémon card collection, kept as plain Markdown in Obsidian**
 
-[![Latest release](https://img.shields.io/github/v/release/Erni0k/PokeObsidian?sort=semver)](https://github.com/Erni0k/PokeObsidian/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Obsidian 1.5.0+](https://img.shields.io/badge/Obsidian-1.5.0%2B-7c3aed)
-![Desktop and mobile](https://img.shields.io/badge/platform-desktop%20%7C%20mobile-lightgrey)
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/erniok)
+[![Latest release](https://img.shields.io/github/v/release/Erni0k/PokeObsidian?sort=semver&label=release)](https://github.com/Erni0k/PokeObsidian/releases) ![Obsidian 1.5.0+](https://img.shields.io/badge/Obsidian-1.5.0%2B-7c3aed) ![Desktop and mobile](https://img.shields.io/badge/platform-desktop%20%7C%20mobile-lightgrey) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Card data, images and prices come from the free, open [TCGdex API](https://tcgdex.dev/). No account or API key is needed.
+[Quick start](#quick-start) · [Documentation](#documentation) · [Installation](#installation) · [Changelog](CHANGELOG.md)
 
-<p align="center">
-  <img src="docs/images/dashboard.png" alt="The dashboard: collection statistics, value over time and the most valuable cards" width="620">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp"><img src="docs/images/hero-light.webp" alt="The dashboard, a binder page of the set 151 with missing cards greyed out, and a deck list" width="860"></picture>
 
----
+</div>
 
-## Highlights
+Write down the cards you own in ordinary notes. The plugin looks up the card, its printings and its market price, and shows you what your collection is worth, which cards you are missing and which decks you can build.
 
-- **Your data stays Markdown.** Every collection is an ordinary table in an ordinary note. Edit it by hand, sync it, version it — the plugin only touches the region between its own markers.
-- **Fast card entry.** Search by name, jump straight to a card with its set code and number (`DRI 062`), paste a Cardmarket link, or bulk-add a whole list in one go — even mixing languages (`sv7 055 JA`).
-- **Notes that fill themselves.** Add cards to the note you have open, or let the plugin sort them into notes by rarity, by set or by your own path. **Organize collection** does the same for the cards you already have, after a preview.
-- **Real variants.** Only the printings a card actually has are offered (Normal, Reverse Holo, Holo, 1st Edition, Shadowless, stamped, jumbo …), plus free-text custom variants.
-- **Market prices.** Cardmarket (EUR) or TCGplayer (USD), priced per variant and adjusted for condition. Graded slabs (PSA, CGC, BGS …) keep your own price.
-- **Locations.** An optional column for where you keep each card, e.g. `Binder 2, p. 5`. Decks and trade candidates show it too.
-- **Set completion.** Regular and master-set progress, the missing cards and the cost to complete.
-- **Pokémon and illustrator collections.** Every card of one Pokémon or one illustrator across all sets, owned and missing, with your progress and a button to add missing cards to a wishlist.
-- **Decks.** Paste a list from Pokémon TCG Live or PokemonCard.io to see which cards you own, counting reprints from other sets, and what the missing ones cost. The Decks view lists all your decks, edits them, reserves the cards of the ones you have built, adds missing cards to a wishlist and copies a deck for TCG Live.
-- **Dashboard, gallery and price history.** Collection value over time, most valuable cards, biggest movers, breakdowns by set, rarity and condition, a binder view and per-card price charts.
-- **Wishlist and trade lists.** Separate lists with their own totals, one-step moves into your collection, and a search for spare copies that keeps the cards your decks need.
-- **CSV import and export.** Round-trips your own exports and reads Collectr, TCGplayer and Cardmarket files.
-- **16 languages, offline-friendly, mobile-ready.** Japanese and other non-English cards are supported, including their own sets, and each language is counted separately. Responses are cached and reused offline, and all requests go through Obsidian's own network API.
+Card data, images and prices come from the free [TCGdex API](https://tcgdex.dev/). You don't need an account or an API key.
 
-## Screenshots
+## What it does
 
-| Add cards by name, set or set code + number | Your collection is a plain Markdown table |
-| :---: | :---: |
-| <img src="docs/images/add-card.png" alt="The Add card window searching for Pikachu" width="400"> | <img src="docs/images/collection-table.png" alt="A collection table with card thumbnails, set, number, variant, condition and language" width="400"> |
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Your collection is a table in a note**
+
+Edit it by hand, sync it, version it. Add a card by name, by set code and number (`DRI 062`) or paste a whole list.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/table-dark.webp"><img src="docs/images/table-light.webp" alt="A collection table in a note, with card images, set, number, condition, price and location" width="400"></picture>
+
+</td>
+<td width="50%" valign="top">
+
+**See what it is worth**
+
+Cardmarket or TCGplayer prices for each printing and condition, value over time and the biggest price moves.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp"><img src="docs/images/dashboard-light.webp" alt="The dashboard with totals, value over time and the most valuable cards" width="400"></picture>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Check which decks you can build**
+
+Paste a list from Pokémon TCG Live. Reprints from other sets count, and missing cards show their cheapest price.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/deck-dark.webp"><img src="docs/images/deck-light.webp" alt="A deck with 49 of 60 cards owned and the price of the missing ones" width="400"></picture>
+
+</td>
+<td width="50%" valign="top">
+
+**Collect a set, a Pokémon or an illustrator**
+
+Every card in one place, owned and missing, with your progress and a button to add a card to your wishlist.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/collection-dark.webp"><img src="docs/images/collection-light.webp" alt="Every Dragapult card, grouped by set, with the missing ones greyed out" width="400"></picture>
+
+</td>
+</tr>
+</table>
+
+**Also included**
+
+- **Notes that fill themselves.** New cards can be sorted into notes by rarity, by set or by your own path, and **Organize collection** does the same for the cards you already have.
+- **Real printings.** Normal, reverse holo, holo, 1st Edition, stamped and jumbo cards are kept apart. Graded cards (PSA, CGC, BGS …) keep your own price.
+- **Locations.** An optional column for where each card is, e.g. `Binder 2, p. 5`. Decks and trades show it too.
+- **Wishlist and trade lists.** Find spare copies to trade without giving away cards your decks need.
+- **CSV import and export.** Reads files from Collectr, TCGplayer and Cardmarket.
+- **16 languages.** Japanese and other cards with their own sets are supported, and each language is counted separately.
+- **Works offline** with the card data you have already loaded.
 
 ## Quick start
 
-1. In Obsidian, open **Settings → Community plugins → Browse**, search for **Pokemon Collection Manager**, then install and enable it (more options under [Installation](#installation)).
-2. Create a note inside the `Pokemon` folder (the default collection folder — configurable).
-3. Open the command palette and run **Pokemon Collection Manager: Add card**.
-4. Type `DRI 062` (or a card name), pick the card, choose the variant and condition, and click **Add to note**.
-5. Run **Create dashboard note** to see your collection's statistics and charts.
+1. [Install](#installation) and enable the plugin.
+2. Create a note in the `Pokemon` folder.
+3. Open the command palette and run **Add card**.
+4. Type `DRI 062` or a card name, pick the card and its printing, and click **Add to note**.
+5. Run **Create dashboard note** to see your collection's statistics.
 
-A collection table looks like this — readable without the plugin, and safe to edit by hand:
+The table stays readable without the plugin:
 
 ```markdown
 <!-- pokemon-collection:start -->
@@ -56,29 +91,33 @@ A collection table looks like this — readable without the plugin, and safe to 
 <!-- pokemon-collection:end -->
 ```
 
-The full walkthrough is in **[Getting started](docs/getting-started.md)**.
+[Getting started](docs/getting-started.md) walks you through the rest.
 
 ## Documentation
 
-| Guide | What it covers |
-| --- | --- |
-| [Getting started](docs/getting-started.md) | Installation, your first collection note and first card |
-| [Adding cards](docs/adding-cards.md) | Search, set code + number, Cardmarket links, bulk add, manual cards, variants, condition and grade |
-| [The collection table](docs/collection-table.md) | Table format, columns, editing by hand, sorting, thumbnails |
-| [Prices](docs/prices.md) | Price sources, condition multipliers, graded cards, updates, stale prices, price history |
-| [Dashboard](docs/dashboard.md) | The `pokemon-dashboard` block: statistics and charts |
-| [Set completion](docs/set-completion.md) | The `pokemon-set` block: regular and master sets, missing cards, cost to complete |
-| [Gallery and binder](docs/gallery.md) | The `pokemon-gallery` block: card grid and 3×3 binder pages |
-| [Pokémon and illustrator collections](docs/collections.md) | The `pokemon-collect` block: every card of a Pokémon or an illustrator, owned and missing |
-| [Decks](docs/decks.md) | The `pokemon-deck` block and the Decks view: which cards of a deck you own, built decks, missing cards, copying to TCG Live |
-| [Wishlist and trade lists](docs/lists.md) | List types, moving cards, trade candidates |
-| [CSV import and export](docs/csv.md) | Export format, supported apps, column mapping |
-| [Commands](docs/commands.md) | Every command at a glance |
-| [Settings](docs/settings.md) | Every setting and its default |
-| [Data, network and privacy](docs/data-and-privacy.md) | Which files are stored and which services are contacted |
-| [Troubleshooting and FAQ](docs/troubleshooting.md) | Common problems and answers |
-| [Development](docs/development.md) | Building from source and the code architecture |
-| [Changelog](CHANGELOG.md) | What changed in each version |
+**Your collection**
+
+- [Getting started](docs/getting-started.md): your first note and your first card
+- [Adding cards](docs/adding-cards.md): search, set codes, Cardmarket links, bulk add, manual cards
+- [The collection table](docs/collection-table.md): columns, editing by hand, sorting, locations
+- [Prices](docs/prices.md): price sources, conditions, graded cards, price history
+- [Wishlist and trade lists](docs/lists.md): list types, moving cards, spare copies
+- [CSV import and export](docs/csv.md): supported apps and column mapping
+
+**Blocks and views**
+
+- [Dashboard](docs/dashboard.md): `pokemon-dashboard`
+- [Set completion](docs/set-completion.md): `pokemon-set`
+- [Gallery and binder](docs/gallery.md): `pokemon-gallery`
+- [Pokémon and illustrator collections](docs/collections.md): `pokemon-collect`
+- [Decks](docs/decks.md): `pokemon-deck` and the Decks view
+
+**Reference**
+
+- [Commands](docs/commands.md) and [settings](docs/settings.md)
+- [Troubleshooting and FAQ](docs/troubleshooting.md)
+- [Data, network and privacy](docs/data-and-privacy.md)
+- [Development](docs/development.md): building from source
 
 ## Installation
 

@@ -12,7 +12,7 @@ There are five ways to add cards. By default all of them write to the **active n
 
 ## Search
 
-<img src="images/add-card.png" alt="The Add card window searching for Pikachu" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/add-dark.webp"><img src="images/add-light.webp" alt="The Add card window with search results for Charizard ex" width="420"></picture>
 
 Run **Add card**. The search window has four fields:
 

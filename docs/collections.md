@@ -2,6 +2,8 @@
 
 See every card of one Pokémon or one illustrator, across all sets: the ones you own and the ones you are missing.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/collection-dark.webp"><img src="images/collection-light.webp" alt="Every Dragapult card, grouped by set, with the missing ones greyed out" width="620"></picture>
+
 ## Creating a collection note
 
 Run **Show Pokémon or illustrator collection**, type a name and pick one of the suggestions, choose a language, and click **Open**. The plugin creates a note in `Pokemon/Collections/` with a collection block. You can also write the block yourself:

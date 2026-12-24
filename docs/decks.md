@@ -2,6 +2,8 @@
 
 Paste a deck list into a note to see which of its cards you own, which versions you own, and what the missing ones cost.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/deck-dark.webp"><img src="images/deck-light.webp" alt="A deck with 49 of 60 cards owned and the price of the missing ones" width="620"></picture>
+
 ## Creating a deck
 
 Run **Create deck**, enter a name and, if you have one, paste the deck list. The note is created in the `Decks` folder of your collection folder and holds a `pokemon-deck` block. You can also add the block to any note yourself:
