@@ -2,7 +2,7 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokeObsidian/releases).
 
-## [Unreleased]
+## [1.2.0] — 2026-12-24
 
 ### Added
 - **Where new cards go** setting. New cards can be added to the note you have open (the default, as before) or sorted into notes by rarity, by set, by set and rarity, or by your own path such as `{set}/{rarity}`. Missing folders and notes are created in the collection folder, and bulk add splits a list over several notes. → [Which note cards go to](docs/adding-cards.md#which-note-cards-go-to)
