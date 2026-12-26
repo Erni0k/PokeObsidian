@@ -12,7 +12,7 @@
 
 [Quick start](#quick-start) · [Documentation](#documentation) · [Installation](#installation) · [Changelog](CHANGELOG.md)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp"><img src="docs/images/hero-light.webp" alt="The dashboard, a binder page of the set 151 with missing cards greyed out, and a deck list" width="860"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Erni0k/PokemonCollectionManager/HEAD/docs/images/hero-dark.webp"><img src="docs/images/hero-light.webp" alt="The dashboard, a binder page of the set 151 with missing cards greyed out, and a deck list" width="860"></picture>
 
 </div>
 
@@ -30,7 +30,7 @@ Card data, images and prices come from the free [TCGdex API](https://tcgdex.dev/
 
 Edit it by hand, sync it, version it. Add a card by name, by set code and number (`DRI 062`) or paste a whole list.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/table-dark.webp"><img src="docs/images/table-light.webp" alt="A collection table in a note, with card images, set, number, condition, price and location" width="400"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Erni0k/PokemonCollectionManager/HEAD/docs/images/table-dark.webp"><img src="docs/images/table-light.webp" alt="A collection table in a note, with card images, set, number, condition, price and location" width="400"></picture>
 
 </td>
 <td width="50%" valign="top">
@@ -39,7 +39,7 @@ Edit it by hand, sync it, version it. Add a card by name, by set code and number
 
 Cardmarket or TCGplayer prices for each printing and condition, value over time and the biggest price moves.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp"><img src="docs/images/dashboard-light.webp" alt="The dashboard with totals, value over time and the most valuable cards" width="400"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Erni0k/PokemonCollectionManager/HEAD/docs/images/dashboard-dark.webp"><img src="docs/images/dashboard-light.webp" alt="The dashboard with totals, value over time and the most valuable cards" width="400"></picture>
 
 </td>
 </tr>
@@ -50,7 +50,7 @@ Cardmarket or TCGplayer prices for each printing and condition, value over time 
 
 Paste a list from Pokémon TCG Live. Reprints from other sets count, and missing cards show their cheapest price.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/deck-dark.webp"><img src="docs/images/deck-light.webp" alt="A deck with 49 of 60 cards owned and the price of the missing ones" width="400"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Erni0k/PokemonCollectionManager/HEAD/docs/images/deck-dark.webp"><img src="docs/images/deck-light.webp" alt="A deck with 49 of 60 cards owned and the price of the missing ones" width="400"></picture>
 
 </td>
 <td width="50%" valign="top">
@@ -59,7 +59,7 @@ Paste a list from Pokémon TCG Live. Reprints from other sets count, and missing
 
 Every card in one place, owned and missing, with your progress and a button to add a card to your wishlist.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/collection-dark.webp"><img src="docs/images/collection-light.webp" alt="Every Dragapult card, grouped by set, with the missing ones greyed out" width="400"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Erni0k/PokemonCollectionManager/HEAD/docs/images/collection-dark.webp"><img src="docs/images/collection-light.webp" alt="Every Dragapult card, grouped by set, with the missing ones greyed out" width="400"></picture>
 
 </td>
 </tr>
