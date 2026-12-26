@@ -2,7 +2,7 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokemonCollectionManager/releases).
 
-## [Unreleased]
+## [1.4.2] — 2026-12-26
 
 ### Fixed
 - Set codes that start with a number work: `30C 138` finds Lycanroc from 30th Celebration in the search, bulk add and Cardmarket links.
