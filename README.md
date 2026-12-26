@@ -8,6 +8,8 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Erni0k/PokeObsidian?sort=semver&label=release)](https://github.com/Erni0k/PokeObsidian/releases) ![Obsidian 1.5.0+](https://img.shields.io/badge/Obsidian-1.5.0%2B-7c3aed) ![Desktop and mobile](https://img.shields.io/badge/platform-desktop%20%7C%20mobile-lightgrey) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/erniok)
 
+**English** · [Polski](README.pl.md)
+
 [Quick start](#quick-start) · [Documentation](#documentation) · [Installation](#installation) · [Changelog](CHANGELOG.md)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp"><img src="docs/images/hero-light.webp" alt="The dashboard, a binder page of the set 151 with missing cards greyed out, and a deck list" width="860"></picture>

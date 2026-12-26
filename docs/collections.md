@@ -1,5 +1,7 @@
 # Pokémon and illustrator collections
 
+**English** · [Polski](pl/collections.md)
+
 See every card of one Pokémon or one illustrator, across all sets: the ones you own and the ones you are missing.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/collection-dark.webp"><img src="images/collection-light.webp" alt="Every Dragapult card, grouped by set, with the missing ones greyed out" width="620"></picture>

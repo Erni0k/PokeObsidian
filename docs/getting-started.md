@@ -1,5 +1,7 @@
 # Getting started
 
+**English** · [Polski](pl/getting-started.md)
+
 This guide takes you from installation to a working collection with a dashboard in about five minutes.
 
 ## 1. Install and enable

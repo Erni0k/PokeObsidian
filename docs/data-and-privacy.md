@@ -1,5 +1,7 @@
 # Data, network and privacy
 
+**English** · [Polski](pl/data-and-privacy.md)
+
 ## Where your data lives
 
 | Data | Location | Can it be rebuilt? |

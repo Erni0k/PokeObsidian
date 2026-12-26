@@ -1,5 +1,7 @@
 # Wishlist and trade lists
 
+**English** · [Polski](pl/lists.md)
+
 Besides the cards you own, you can keep lists of cards you want and cards you offer for trade. They use the same table format and the same commands to add cards.
 
 ## List types

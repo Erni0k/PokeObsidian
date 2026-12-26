@@ -1,5 +1,7 @@
 # Commands
 
+**English** · [Polski](pl/commands.md)
+
 All commands are available from the command palette (`Ctrl/Cmd + P`) under **Pokemon Collection Manager**. None of them have a default hotkey; assign your own in **Settings → Hotkeys**.
 
 ## Adding cards

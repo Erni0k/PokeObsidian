@@ -1,5 +1,7 @@
 # Gallery and binder
 
+**English** · [Polski](pl/gallery.md)
+
 Show your cards as images — a responsive grid, or 3×3 binder pages — anywhere in your notes.
 
 ## Basic use

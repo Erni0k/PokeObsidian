@@ -1,5 +1,7 @@
 # Set completion
 
+**English** · [Polski](pl/set-completion.md)
+
 Track how complete a set is — both the regular set and the full master set — see which cards you are missing and what it would cost to finish it.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/set-dark.webp"><img src="images/set-light.webp" alt="The set 151 with progress bars and the list of missing cards" width="620"></picture>

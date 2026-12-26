@@ -1,5 +1,7 @@
 # Decks
 
+**English** · [Polski](pl/decks.md)
+
 Paste a deck list into a note to see which of its cards you own, which versions you own, and what the missing ones cost.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/deck-dark.webp"><img src="images/deck-light.webp" alt="A deck with 49 of 60 cards owned and the price of the missing ones" width="620"></picture>

@@ -1,5 +1,7 @@
 # Pokemon Collection Manager — Documentation
 
+**English** · [Polski](pl/README.md)
+
 Welcome! These guides cover every feature of the plugin. If you are new, start with **Getting started**.
 
 ## Using the plugin

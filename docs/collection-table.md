@@ -1,6 +1,8 @@
 # The collection table
 
-Your collection is stored as a Markdown table inside your notes. The table **is** your data: there is no hidden database. Everything else the plugin keeps (images, rarity, price history) is a cache that can be rebuilt.
+**English** · [Polski](pl/collection-table.md)
+
+Your collection is stored as a Markdown table inside your notes. The table **is** your data: there is no hidden database. Everything else the plugin keeps (images, rarity, price history) is extra data, and all of it except the price history can be rebuilt.
 
 In Reading view a table looks like this:
 

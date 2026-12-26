@@ -1,5 +1,7 @@
 # Adding cards
 
+**English** · [Polski](pl/adding-cards.md)
+
 There are five ways to add cards. By default all of them write to the **active note**, so open the note you want to add to first; the plugin can also [pick the note for you](#which-note-cards-go-to). They work in both Editing and Reading view.
 
 | Method | Best for |

@@ -1,5 +1,7 @@
 # Settings
 
+**English** · [Polski](pl/settings.md)
+
 Open **Settings → Pokemon Collection Manager**.
 
 ## General

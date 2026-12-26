@@ -1,5 +1,7 @@
 # Prices
 
+**English** · [Polski](pl/prices.md)
+
 Prices come from the market data that TCGdex publishes for each card. The plugin never scrapes Cardmarket or TCGplayer directly.
 
 ## Price sources

@@ -1,5 +1,7 @@
 # CSV import and export
 
+**English** · [Polski](pl/csv.md)
+
 Export your collection for backups and spreadsheets, or bring a collection over from another app.
 
 ## Export
@@ -39,11 +41,11 @@ The import window then guides you through these steps:
 
 | Format | Notes |
 | --- | --- |
-| **Pokemon Collection Manager export** | Restored exactly as exported: names, variants, conditions, grades, prices, currencies and locations. Files from versions without a `location` column work too. |
+| **Pokémon Collection export** | The plugin's own export, restored exactly as exported: names, variants, conditions, grades, prices, currencies and locations. Files from versions without a `location` column work too. |
 | **Collectr** | Product name, set, number, variance, condition, grade + grading company, quantity, market price (USD). |
 | **TCGplayer** | Product name (the number is read from names like `Charizard ex - 199/165`), set name, printing or condition text such as `Near Mint Reverse Holofoil`, quantity, market price (USD). Rows from other games are skipped. |
 | **Cardmarket** | English name, expansion, collector number, numeric or named language, condition (Cardmarket's MT/NM/EX/GD/LP/PL/PO scale), foil / reverse holo / 1st edition flags, amount, price (EUR). |
-| **Other** | Any CSV with a header row — map the columns by hand. Comma, semicolon and tab delimiters are detected automatically. |
+| **Other (map columns)** | Any CSV with a header row — map the columns by hand. Comma, semicolon and tab delimiters are detected automatically. |
 
 ### Prices on import
 

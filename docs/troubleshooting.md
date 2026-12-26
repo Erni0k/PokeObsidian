@@ -1,5 +1,7 @@
 # Troubleshooting and FAQ
 
+**English** · [Polski](pl/troubleshooting.md)
+
 ## Adding cards
 
 **"Add card" says "Open a note first".**
