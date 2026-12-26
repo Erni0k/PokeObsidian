@@ -276,7 +276,7 @@ export class CardSearchModal extends Modal {
 	/**
 	 * Detect a direct lookup from the inputs:
 	 * - "DRI 062", "dri-062", "sv10-021", "sv10 21" (code/id, separator, number)
-	 * - "DRI062" (letters-only code glued to the number)
+	 * - "DRI062", "30C138" (code glued to the number)
 	 * typed into Card number or Card name; or a set picked from autocomplete /
 	 * a code-like Set field together with a number.
 	 */
@@ -314,9 +314,11 @@ export class CardSearchModal extends Modal {
 		const codeLike = /\d/.test(q.code) || /^[A-Za-z]{2,4}$/.test(q.code);
 
 		let res: CodeLookupResult = { cards: [] };
+		let others: TcgdexCardBrief[] = [];
 		try {
 			if (q.setId) {
 				res = await this.plugin.api.findCardsInSet(q.setId, q.num, this.lang);
+				if (!res.cards.length) others = await this.plugin.api.findSameCodeCards(q.setId, q.num, this.lang);
 			} else if (codeLike || q.source === "number") {
 				res = await this.plugin.api.findCardByCodeNumber(
 					q.code,
@@ -337,7 +339,16 @@ export class CardSearchModal extends Modal {
 		if (res.setId) {
 			const where = res.setName ?? res.setId;
 			if (!res.cards.length) {
-				this.setHint(`No card #${q.num} in ${where}.`);
+				if (!others.length) {
+					this.setHint(`No card #${q.num} in ${where}.`);
+				} else {
+					this.renderResults(others);
+					this.resultsEl.createEl("p", {
+						text: `No card #${q.num} in ${where}. This is from another set with the same code:`,
+						cls: "pokemon-collection-hint",
+						prepend: true,
+					});
+				}
 			} else if (res.cards.length === 1 && deep) {
 				this.setHint(`Found ${res.cards[0].name} (${label}).`);
 				await this.pickCard(res.cards[0]);
@@ -371,11 +382,11 @@ export class CardSearchModal extends Modal {
 		);
 	}
 
-	/** Get the set's short code, caching the in-flight promise per set. */
+	/** Get the set's label, caching the in-flight promise per set. */
 	private abbr(setId: string): Promise<string | undefined> {
 		let p = this.abbrCache.get(setId);
 		if (!p) {
-			p = this.plugin.api.setAbbreviation(setId, this.lang);
+			p = this.plugin.api.setLabel(setId, this.lang);
 			this.abbrCache.set(setId, p);
 		}
 		return p;

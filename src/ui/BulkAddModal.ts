@@ -6,6 +6,7 @@ import { baseType, resolveVariant, variantOptions } from "../variants";
 import { extractConditionGrade } from "../condition";
 import { SUPPORTED_LANGUAGES } from "../settings";
 import { addLocationField } from "./locationField";
+import { CARD_NUMBER, GLUED_CODE, UNUSUAL_CODE } from "../setAndNumber";
 
 /** A TCGdex language code as a whole word ("JA", "pt-br"), longest first. */
 const LANG_TOKEN = new RegExp(
@@ -16,7 +17,7 @@ const LANG_TOKEN = new RegExp(
 );
 
 interface BulkItem extends CardAdd {
-	/** Set when the typed variant isn't one this card has (kept as custom). */
+	/** Set when the typed variant isn't one this card has (kept as custom), or the code and number fit another card too. */
 	warning?: string;
 }
 
@@ -36,6 +37,11 @@ export interface BulkLine {
 	/** TCGdex language for this line ("ja"), overriding the modal's default. */
 	lang?: string;
 }
+
+const SEPARATED_LINE = new RegExp(
+	String.raw`^([A-Za-z][A-Za-z0-9.]{0,9}?|${UNUSUAL_CODE})[\s-]+(${CARD_NUMBER})(?=\s|$)(.*)$`
+);
+const GLUED_LINE = new RegExp(String.raw`^(${GLUED_CODE})(\d{1,4})(?=\s|$)(.*)$`);
 
 /** Why a line could not be added. */
 type Failure = { line: string; reason: string };
@@ -69,9 +75,10 @@ export async function unknownSetHint(
  * language code anywhere after the number. Returns null for anything else.
  */
 export function parseBulkLine(line: string): BulkLine | null {
-	const m =
-		line.match(/^([A-Za-z][A-Za-z0-9.]{0,9}?)[\s-]+([A-Za-z]{0,3}\d{1,4}[A-Za-z]?)(?=\s|$)(.*)$/) ??
-		line.match(/^([A-Za-z]{2,4})(\d{1,4})(?=\s|$)(.*)$/);
+	const separated = line.match(SEPARATED_LINE);
+	// In "DRI062 x2" or "DRI062 PSA10" the second part is not the card number.
+	const hasNumber = separated && !/^(x\d+|\d+x)$/i.test(separated[2]) && !extractConditionGrade(separated[2]).grade;
+	const m = hasNumber ? separated : line.match(GLUED_LINE);
 	if (!m) return null;
 	let rest = m[3].trim();
 	let qty: number | undefined;
@@ -251,10 +258,13 @@ export class BulkAddModal extends Modal {
 
 		const variant = resolveVariant(card, p.variant ?? "");
 		const known = variantOptions(card).some((o) => o.value === variant);
-		const warning =
-			p.variant && !known && baseType(p.variant)
-				? `variant "${p.variant}" not listed for ${card.name} — added as custom`
-				: undefined;
+		const warnings = res.cards.slice(1).map((other) => {
+			const setId = this.plugin.api.setIdFromCardId(other.id);
+			return `${p.code.toUpperCase()} ${p.num} is ${card.name}, but also ${other.name}: use "${setId} ${p.num}${p.lang ? ` ${p.lang.toUpperCase()}` : ""}" for that one`;
+		});
+		if (p.variant && !known && baseType(p.variant)) {
+			warnings.push(`variant "${p.variant}" not listed for ${card.name} — added as custom`);
+		}
 		const qty = p.qty && p.qty > 0 ? p.qty : this.plugin.settings.defaultQuantity;
 		// Raw: market × condition multiplier; graded: no automatic price.
 		const price = this.plugin.price.rowPrice(
@@ -272,6 +282,6 @@ export class BulkAddModal extends Modal {
 			undefined,
 			{ condition: p.condition, grade: p.grade, location }
 		);
-		return { entry, qty, warning };
+		return { entry, qty, warning: warnings.join("; ") || undefined };
 	}
 }

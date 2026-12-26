@@ -2,6 +2,15 @@
 
 All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokemonCollectionManager/releases).
 
+## [Unreleased]
+
+### Fixed
+- Set codes that start with a number work: `30C 138` finds Lycanroc from 30th Celebration in the search, bulk add and Cardmarket links.
+- 30th Celebration and its Classic Collection share the code `30C`. A number is now looked up in both, and the search shows which set each card is from. When the picked set doesn't have the number but the other one does, the search shows that card.
+- Bulk add says so when a code and number fit two cards. `30th-c 28` picks the one from the Classic Collection.
+- Bulk add reads a quantity or grade after a code without a space, such as `DRI062 x2` or `DRI062 PSA10`.
+- Classic Collection cards are no longer treated as cards of the main set.
+
 ## [1.4.1] — 2026-12-25
 
 ### Changed

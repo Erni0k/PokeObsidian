@@ -42,7 +42,7 @@ const MAX_COPIES = 99;
  */
 const TCG_LIVE_LINE = /^([1-9]\d?) (.+) (\d*[A-Z][A-Z0-9-]+|\d+[A-Z]|Energy) ([A-Z]*\d+[a-z]?)( PH)?$/;
 /** "4 Dreepy sv6-128", as PokemonCard.io exports it. */
-const CARD_ID_LINE = /^([1-9]\d?) (.+) ([a-z][a-z0-9.]*)-([A-Za-z]*\d+[a-z]?)$/;
+const CARD_ID_LINE = /^([1-9]\d?) (.+) (\d*[a-z][a-z0-9.]*)-([A-Za-z]*\d+[a-z]?)$/;
 /** "Trainer: 35", "Énergie : 3" and "Total Cards: 60", in any language. */
 const HEADING = /^\D+: ?\d+$/;
 const COMMENT = /^(\/\/|#)/;

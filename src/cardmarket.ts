@@ -89,7 +89,7 @@ export function parseCardmarketUrl(url: string): CardmarketLinkInfo | null {
 		// Peel off a "{ABBR}{Number}" code suffix (e.g. Furret-DAA136), incl.
 		// promo codes with digits and a dash before the number
 		// (Pikachu-BOO23PAL-062).
-		const code = raw.match(/^(.+?)-([A-Za-z][A-Za-z0-9]{1,9}?)-?(\d{1,4})$/);
+		const code = raw.match(/^(.+?)-([A-Za-z][A-Za-z0-9]{1,9}?|\d{1,2}[A-Za-z]{1,3})-?(\d{1,4})$/);
 		if (code) {
 			return {
 				set,

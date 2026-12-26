@@ -48,7 +48,7 @@ export interface CodeLookupResult {
 	setName?: string;
 	/** First matching card brief (convenience for single-card callers). */
 	brief?: TcgdexCardBrief;
-	/** Every card in the set whose collector number matches. */
+	/** Every card with that number, from each set that has the code. */
 	cards: TcgdexCardBrief[];
 }
 
@@ -203,13 +203,46 @@ export class ApiService {
 		deep = false
 	): Promise<CodeLookupResult> {
 		const l = lang || this.lang;
-		const setId = await this.resolveSetCode(code, l, deep);
-		if (!setId) return { cards: [] };
-		return this.findCardsInSet(setId, num, l);
+		const results: CodeLookupResult[] = [];
+		for (const setId of await this.setIdsForCode(code, l, deep)) {
+			results.push(await this.findCardsInSet(setId, num, l));
+		}
+		const hits = results.filter((r) => r.cards.length);
+		if (!hits.length) return results[0] ?? { cards: [] };
+		return { ...hits[0], cards: hits.flatMap((r) => r.cards) };
 	}
 
-	/** Map a short code or raw set id to a set id, or undefined if unknown. */
+	/** Cards with that number in the other sets that share this set's short code. */
+	async findSameCodeCards(setId: string, num: string, lang: string): Promise<TcgdexCardBrief[]> {
+		const code = await this.setAbbreviation(setId, lang);
+		if (!code) return [];
+		const others = (await this.setIdsForCode(code, lang, false)).filter((id) => id !== setId);
+		const found = await Promise.all(others.map((id) => this.findCardsInSet(id, num, lang)));
+		return found.flatMap((r) => r.cards);
+	}
+
+	/** Map a short code or raw set id to a set id (the main set's, for a shared code), or undefined if unknown. */
 	async resolveSetCode(
+		code: string,
+		lang: string,
+		deep: boolean
+	): Promise<string | undefined> {
+		return (await this.setIdsForCode(code, lang, deep))[0];
+	}
+
+	/** Every set a short code stands for, main set first; one for a raw set id. */
+	private async setIdsForCode(code: string, lang: string, deep: boolean): Promise<string[]> {
+		const found = await this.anySetWithCode(code, lang, deep);
+		if (!found) return [];
+		const index = this.plugin.setIndex;
+		if (!index.findSetIdsByCode(code, lang).includes(found)) return [found];
+		// The other sets with this code may not be loaded, so their code isn't known yet.
+		await this.getSets(lang);
+		for (const id of index.unloadedRelatives(found, lang)) await this.getSet(id, lang);
+		return index.findSetIdsByCode(code, lang);
+	}
+
+	private async anySetWithCode(
 		code: string,
 		lang: string,
 		deep: boolean
@@ -413,10 +446,18 @@ export class ApiService {
 		return this.plugin.setIndex.getNameEn(setId);
 	}
 
-	/** The set id embedded in a card id ("sv10-021" → "sv10"). */
+	/** The set id embedded in a card id ("sv10-021" → "sv10", "30th-c-028" → "30th-c"). */
 	setIdFromCardId(cardId: string): string {
-		const i = cardId.indexOf("-");
+		const i = cardId.lastIndexOf("-");
 		return i > 0 ? cardId.slice(0, i) : cardId;
+	}
+
+	/** The set's short code, with the set's name when other sets have that code too. */
+	async setLabel(setId: string, lang: string): Promise<string | undefined> {
+		const code = await this.setAbbreviation(setId, lang);
+		if (!code || (await this.setIdsForCode(code, lang, false)).length < 2) return code;
+		const set = await this.getSet(setId, lang);
+		return set ? `${code}, ${set.name}` : code;
 	}
 
 	/** The set's short code (abbreviation.official, e.g. "DRI"), if known. */

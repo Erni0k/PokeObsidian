@@ -113,21 +113,36 @@ export class SetIndexService {
 
 	// --- lookups ------------------------------------------------------------
 
-	/**
-	 * Resolve a set short code to a set id from the index: the official code
-	 * in the given language, then its localized code, then the English layer.
-	 */
+	/** The set a short code stands for, from the index: the main one when several share it. */
 	findSetIdByCode(code: string, lang?: string): string | undefined {
+		return this.findSetIdsByCode(code, lang)[0];
+	}
+
+	/**
+	 * Every indexed set with a short code, since a set and its subset can share
+	 * one ("30C"): the official code in the given language, then its localized
+	 * code, else the English layer. Largest first, which is the main set.
+	 */
+	findSetIdsByCode(code: string, lang?: string): string[] {
 		const c = code.trim().toUpperCase();
-		if (!c) return undefined;
+		if (!c) return [];
 		for (const l of [...new Set([this.lang(lang), "en"])]) {
-			const entries = Object.values(this.index[l] ?? {});
-			const hit =
-				entries.find((e) => e.abbreviation === c) ??
-				entries.find((e) => e.abbreviationLocalized === c);
-			if (hit) return hit.id;
+			const entries = Object.values(this.index[l] ?? {}).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
+			const hits = [
+				...entries.filter((e) => e.abbreviation === c),
+				...entries.filter((e) => e.abbreviationLocalized === c),
+			];
+			if (hits.length) return [...new Set(hits.map((e) => e.id))];
 		}
-		return undefined;
+		return [];
+	}
+
+	/** A set and its listed subsets and main sets ("30th" and "30th-c"), those whose code isn't known yet in the language. */
+	unloadedRelatives(setId: string, lang?: string): string[] {
+		const extendsId = (id: string, main: string): boolean => id.startsWith(main) && /^[^\d.]/.test(id.slice(main.length));
+		return this.allSets(lang)
+			.filter((e) => !e.full && (e.id === setId || extendsId(e.id, setId) || extendsId(setId, e.id)))
+			.map((e) => e.id);
 	}
 
 	/**
