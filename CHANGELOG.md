@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokeObsidian/releases).
+All notable changes to Pokemon Collection Manager. Versions follow [semantic versioning](https://semver.org/); each version is a [GitHub release](https://github.com/Erni0k/PokemonCollectionManager/releases).
 
 ## [1.4.1] — 2026-12-25
 
@@ -111,7 +111,7 @@ All notable changes to Pokemon Collection Manager. Versions follow [semantic ver
 
 First release: card search via TCGdex, collection tables in Markdown, variant selection, Cardmarket prices, sorting, the `pokemon-dashboard` block, adding cards from a Cardmarket link and manual cards.
 
-[1.1.2]: https://github.com/Erni0k/PokeObsidian/releases/tag/1.1.2
-[1.1.1]: https://github.com/Erni0k/PokeObsidian/releases/tag/1.1.1
-[1.1.0]: https://github.com/Erni0k/PokeObsidian/releases/tag/1.1.0
-[1.0.0]: https://github.com/Erni0k/PokeObsidian/releases/tag/1.0.0
+[1.1.2]: https://github.com/Erni0k/PokemonCollectionManager/releases/tag/1.1.2
+[1.1.1]: https://github.com/Erni0k/PokemonCollectionManager/releases/tag/1.1.1
+[1.1.0]: https://github.com/Erni0k/PokemonCollectionManager/releases/tag/1.1.0
+[1.0.0]: https://github.com/Erni0k/PokemonCollectionManager/releases/tag/1.0.0

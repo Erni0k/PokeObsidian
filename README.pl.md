@@ -6,7 +6,7 @@
 
 **Twoja kolekcja kart Pokémon w zwykłych notatkach Obsidiana**
 
-[![Najnowsze wydanie](https://img.shields.io/github/v/release/Erni0k/PokeObsidian?sort=semver&label=release)](https://github.com/Erni0k/PokeObsidian/releases) ![Obsidian 1.5.0+](https://img.shields.io/badge/Obsidian-1.5.0%2B-7c3aed) ![Komputer i telefon](https://img.shields.io/badge/platform-desktop%20%7C%20mobile-lightgrey) [![Licencja: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Wsparcie na Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/erniok)
+[![Najnowsze wydanie](https://img.shields.io/github/v/release/Erni0k/PokemonCollectionManager?sort=semver&label=release)](https://github.com/Erni0k/PokemonCollectionManager/releases) ![Obsidian 1.5.0+](https://img.shields.io/badge/Obsidian-1.5.0%2B-7c3aed) ![Komputer i telefon](https://img.shields.io/badge/platform-desktop%20%7C%20mobile-lightgrey) [![Licencja: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Wsparcie na Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/erniok)
 
 [English](README.md) · **Polski**
 
@@ -137,13 +137,13 @@ Nowe wersje zainstalujesz w tym samym miejscu przyciskiem **Sprawdź aktualizacj
 
 ### Ręcznie
 
-1. Pobierz `main.js`, `manifest.json` i `styles.css` z [najnowszego wydania](https://github.com/Erni0k/PokeObsidian/releases/latest).
+1. Pobierz `main.js`, `manifest.json` i `styles.css` z [najnowszego wydania](https://github.com/Erni0k/PokemonCollectionManager/releases/latest).
 2. Skopiuj je do `<twój vault>/.obsidian/plugins/pokemon-collection/`. Jeśli folderu nie ma, utwórz go.
 3. Uruchom Obsidiana ponownie i włącz **Pokemon Collection Manager** na liście wtyczek.
 
 ### Przez BRAT (wersje beta)
 
-Zainstaluj wtyczkę [BRAT](https://github.com/TfTHacker/obsidian42-brat), wybierz **Add beta plugin** i wpisz `Erni0k/PokeObsidian`.
+Zainstaluj wtyczkę [BRAT](https://github.com/TfTHacker/obsidian42-brat), wybierz **Add beta plugin** i wpisz `Erni0k/PokemonCollectionManager`.
 
 ## Sieć i prywatność
 
@@ -156,7 +156,7 @@ Linki do Cardmarket otwierają się tylko po kliknięciu. Nic o Twoim vaulcie an
 
 ## Wsparcie i współpraca
 
-Błędy i pomysły zgłaszaj w [GitHub Issues](https://github.com/Erni0k/PokeObsidian/issues). Podaj wersję Obsidiana, system i, jeśli to możliwe, kartę lub set, których dotyczy sprawa. Budowanie ze źródeł opisuje strona [Development](docs/development.md).
+Błędy i pomysły zgłaszaj w [GitHub Issues](https://github.com/Erni0k/PokemonCollectionManager/issues). Podaj wersję Obsidiana, system i, jeśli to możliwe, kartę lub set, których dotyczy sprawa. Budowanie ze źródeł opisuje strona [Development](docs/development.md).
 
 Wtyczka jest i zawsze będzie darmowa. Jeśli pomaga Ci w prowadzeniu kolekcji, możesz wesprzeć jej rozwój na **[Ko-fi](https://ko-fi.com/erniok)** ☕
 

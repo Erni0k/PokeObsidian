@@ -74,4 +74,4 @@ Your notes are the collection. Back up or sync your vault as usual, and include 
 
 ## Reporting a problem
 
-Open an issue on [GitHub](https://github.com/Erni0k/PokeObsidian/issues) and include your Obsidian version, platform, plugin version, the steps to reproduce the problem, and the card or set involved. Errors are also logged to the developer console (`Ctrl/Cmd + Shift + I`) with the prefix `[pokemon-collection]`.
+Open an issue on [GitHub](https://github.com/Erni0k/PokemonCollectionManager/issues) and include your Obsidian version, platform, plugin version, the steps to reproduce the problem, and the card or set involved. Errors are also logged to the developer console (`Ctrl/Cmd + Shift + I`) with the prefix `[pokemon-collection]`.

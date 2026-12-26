@@ -74,4 +74,4 @@ Kolekcja to Twoje notatki. Rób kopię vaulta lub synchronizuj go jak zwykle, a 
 
 ## Zgłaszanie problemów
 
-Otwórz zgłoszenie na [GitHubie](https://github.com/Erni0k/PokeObsidian/issues). Podaj wersję Obsidiana i wtyczki, system, kroki prowadzące do problemu oraz kartę lub set, których dotyczy. Błędy są też zapisywane w konsoli deweloperskiej (`Ctrl/Cmd + Shift + I`) z przedrostkiem `[pokemon-collection]`.
+Otwórz zgłoszenie na [GitHubie](https://github.com/Erni0k/PokemonCollectionManager/issues). Podaj wersję Obsidiana i wtyczki, system, kroki prowadzące do problemu oraz kartę lub set, których dotyczy. Błędy są też zapisywane w konsoli deweloperskiej (`Ctrl/Cmd + Shift + I`) z przedrostkiem `[pokemon-collection]`.
