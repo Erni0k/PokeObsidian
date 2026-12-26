@@ -34,6 +34,21 @@ jobs:
             exit 1
           fi
 
+      - name: Take the release notes from the changelog
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          # Links relative to the repository don't work on a release page.
+          docs="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/"
+          awk -v heading="## [$tag]" '
+            index($0, heading) == 1 { found = 1; next }
+            /^## / || /^\[[^]]+\]: / { found = 0 }
+            found
+          ' CHANGELOG.md | sed "s#](docs/#](${docs}#g" > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "CHANGELOG.md has no notes for this version" >&2
+            exit 1
+          fi
+
       - name: Lint
         run: npm run lint
 
@@ -55,5 +70,6 @@ jobs:
           tag="${GITHUB_REF#refs/tags/}"
           gh release create "$tag" \
             --title="$tag" \
+            --notes-file release-notes.md \
             --generate-notes \
             main.js manifest.json styles.css
